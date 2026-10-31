@@ -24,6 +24,16 @@ final class AppAnnouncement extends Model
 
     public const TYPE_AD = 'ad';
 
+    public const PLATFORM_ALL = 'all';
+
+    public const PLATFORM_ANDROID = 'android';
+
+    public const PLATFORM_IOS = 'ios';
+
+    public const ACTION_TYPE_UNIFIED = 'unified';
+
+    public const ACTION_TYPE_PLATFORM_SPECIFIC = 'platform_specific';
+
     /**
      * @var list<string>
      */
@@ -32,12 +42,26 @@ final class AppAnnouncement extends Model
         'title',
         'message',
         'type',
+        'target_platform',
         'image_url',
         'action_text',
         'action_url',
+        'action_type',
+        'action_text_android',
+        'action_url_android',
+        'action_text_ios',
+        'action_url_ios',
         'hide_for_pro',
         'is_active',
         'synced_to_firestore_at',
+    ];
+
+    /**
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'target_platform' => self::PLATFORM_ALL,
+        'action_type' => self::ACTION_TYPE_UNIFIED,
     ];
 
     /**
@@ -61,6 +85,46 @@ final class AppAnnouncement extends Model
     public function scopeActive(Builder $query): Builder
     {
         return $query->where('is_active', true);
+    }
+
+    /**
+     * Check if the announcement has platform-specific button actions.
+     */
+    public function isPlatformSpecific(): bool
+    {
+        return $this->action_type === self::ACTION_TYPE_PLATFORM_SPECIFIC;
+    }
+
+    /**
+     * Get the smart redirect URL if platform-specific action URLs are defined.
+     */
+    public function getSmartRedirectUrl(): string
+    {
+        return url('/r/'.$this->getOrGenerateFirestoreId());
+    }
+
+    /**
+     * Resolve the effective action URL to be used by the mobile app or Firestore.
+     */
+    public function getEffectiveActionUrl(): string
+    {
+        if ($this->isPlatformSpecific() && (filled($this->action_url_android) || filled($this->action_url_ios))) {
+            return $this->getSmartRedirectUrl();
+        }
+
+        return (string) ($this->action_url ?? '');
+    }
+
+    /**
+     * Resolve effective action text.
+     */
+    public function getEffectiveActionText(): string
+    {
+        if ($this->isPlatformSpecific()) {
+            return (string) ($this->action_text ?: ($this->action_text_android ?: ($this->action_text_ios ?: '')));
+        }
+
+        return (string) ($this->action_text ?? '');
     }
 
     /**
@@ -93,9 +157,16 @@ final class AppAnnouncement extends Model
             'title' => $this->title,
             'message' => $this->message ?? '',
             'type' => $this->type,
+            'target_platform' => $this->target_platform ?? self::PLATFORM_ALL,
+            'platform' => $this->target_platform ?? self::PLATFORM_ALL,
             'image_url' => $this->image_url ?? '',
-            'action_text' => $this->action_text ?? '',
-            'action_url' => $this->action_url ?? '',
+            'action_text' => $this->getEffectiveActionText(),
+            'action_url' => $this->getEffectiveActionUrl(),
+            'action_type' => $this->action_type ?? self::ACTION_TYPE_UNIFIED,
+            'action_text_android' => $this->action_text_android ?? '',
+            'action_url_android' => $this->action_url_android ?? '',
+            'action_text_ios' => $this->action_text_ios ?? '',
+            'action_url_ios' => $this->action_url_ios ?? '',
             'hide_for_pro' => $this->hide_for_pro,
         ], $docId);
 
@@ -191,6 +262,12 @@ final class AppAnnouncement extends Model
             $record->title = $title;
             $record->message = (string) ($data['message'] ?? '');
             $record->type = (string) ($data['type'] ?? self::TYPE_INFO);
+            $record->target_platform = (string) ($data['target_platform'] ?? ($data['platform'] ?? self::PLATFORM_ALL));
+            $record->action_type = (string) ($data['action_type'] ?? self::ACTION_TYPE_UNIFIED);
+            $record->action_text_android = (string) ($data['action_text_android'] ?? '');
+            $record->action_url_android = (string) ($data['action_url_android'] ?? '');
+            $record->action_text_ios = (string) ($data['action_text_ios'] ?? '');
+            $record->action_url_ios = (string) ($data['action_url_ios'] ?? '');
             $record->image_url = (string) ($data['image_url'] ?? '');
             $record->action_text = (string) ($data['action_text'] ?? '');
             $record->action_url = (string) ($data['action_url'] ?? '');

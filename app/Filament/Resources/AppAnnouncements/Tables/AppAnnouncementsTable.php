@@ -77,6 +77,20 @@ class AppAnnouncementsTable
                         default => 'gray',
                     }),
 
+                TextColumn::make('target_platform')
+                    ->label('SO')
+                    ->badge()
+                    ->formatStateUsing(fn (?string $state): string => match ($state) {
+                        AppAnnouncement::PLATFORM_ANDROID => 'Android',
+                        AppAnnouncement::PLATFORM_IOS => 'iOS',
+                        default => 'Todas',
+                    })
+                    ->color(fn (?string $state): string => match ($state) {
+                        AppAnnouncement::PLATFORM_ANDROID => 'success',
+                        AppAnnouncement::PLATFORM_IOS => 'info',
+                        default => 'gray',
+                    }),
+
                 TextColumn::make('message')
                     ->label('Mensaje')
                     ->limit(45)
@@ -90,9 +104,30 @@ class AppAnnouncementsTable
                     ->color(fn (bool $state): string => $state ? 'warning' : 'gray'),
 
                 TextColumn::make('action_text')
-                    ->label('Botón')
+                    ->label('Botón / Enlace')
                     ->placeholder('-')
-                    ->description(fn (AppAnnouncement $record): ?string => $record->action_url),
+                    ->formatStateUsing(function (?string $state, AppAnnouncement $record): string {
+                        if ($record->isPlatformSpecific()) {
+                            return 'Acciones por SO';
+                        }
+
+                        return $state ?: '-';
+                    })
+                    ->description(function (AppAnnouncement $record): ?string {
+                        if ($record->isPlatformSpecific()) {
+                            $parts = [];
+                            if (filled($record->action_url_android)) {
+                                $parts[] = 'Android: '.$record->action_url_android;
+                            }
+                            if (filled($record->action_url_ios)) {
+                                $parts[] = 'iOS: '.$record->action_url_ios;
+                            }
+
+                            return empty($parts) ? null : implode(' · ', $parts);
+                        }
+
+                        return $record->action_url;
+                    }),
 
                 TextColumn::make('synced_to_firestore_at')
                     ->label('Última Sync')
@@ -121,6 +156,14 @@ class AppAnnouncementsTable
                         AppAnnouncement::TYPE_WARNING => '⚠️ Aviso Importante',
                         AppAnnouncement::TYPE_SUCCESS => '✨ Novedad',
                         AppAnnouncement::TYPE_PROMO => '💜 Promoción ScoreBox',
+                    ]),
+
+                SelectFilter::make('target_platform')
+                    ->label('Plataforma')
+                    ->options([
+                        AppAnnouncement::PLATFORM_ALL => '🌐 Todas',
+                        AppAnnouncement::PLATFORM_ANDROID => '🤖 Android',
+                        AppAnnouncement::PLATFORM_IOS => '🍎 iOS',
                     ]),
 
                 TernaryFilter::make('hide_for_pro')
