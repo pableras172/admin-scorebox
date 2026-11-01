@@ -67,48 +67,6 @@ class AppAnnouncementForm
                     ])
                     ->columns(2),
 
-                Section::make('Contenido del Aviso o Banner (Firestore: announcements)')
-                    ->description('Texto e imagen que se muestran dentro de la tarjeta o modal de la app.')
-                    ->schema([
-                        TextInput::make('title')
-                            ->label('Título del aviso o patrocinador')
-                            ->placeholder('Ej: ¡Nueva versión disponible! / ¿Te gusta ScoreBox?')
-                            ->required()
-                            ->maxLength(100),
-
-                        TextInput::make('firestore_id')
-                            ->label('ID del Documento en Firestore (Slug)')
-                            ->placeholder('Ej: valorar_app_google_play, aviso_actualizacion')
-                            ->helperText('Identificador único del documento en la colección announcements. Si se deja en blanco, se genera automáticamente a partir del título.')
-                            ->maxLength(100),
-
-                        Textarea::make('message')
-                            ->label('Mensaje / Descripción')
-                            ->placeholder('Ej: Hemos añadido mejoras en la biblioteca de partituras y nuevas funciones.')
-                            ->rows(3)
-                            ->columnSpanFull()
-                            ->maxLength(255),
-
-                        FileUpload::make('image_file')
-                            ->label('Subir imagen del banner publicitario (Opcional)')
-                            ->disk('public')
-                            ->directory('announcements')
-                            ->image()
-                            ->imageEditor()
-                            ->maxSize(5120)
-                            ->helperText('Sube una imagen o creatividad publicitaria (.jpg, .png, .webp). Se generará automáticamente la URL pública para la app.')
-                            ->columnSpanFull(),
-
-                        TextInput::make('image_url')
-                            ->label('O URL directa de imagen externa (Opcional)')
-                            ->placeholder('https://images.unsplash.com/... o https://tuservidor.com/banner.png')
-                            ->url()
-                            ->helperText('Si el patrocinador aloja la imagen en Unsplash, su propio servidor web o CDN, puedes pegar la URL aquí.')
-                            ->columnSpanFull()
-                            ->maxLength(500),
-                    ])
-                    ->columns(2),
-
                 Section::make('Acción del Botón y Enlaces (Android vs iOS)')
                     ->description('Configura la llamada a la acción (CTA) y el enlace de destino, unificado o diferenciado por plataforma.')
                     ->schema([
@@ -165,6 +123,48 @@ class AppAnnouncementForm
                             ->helperText('URL pública de la App Store de Apple o esquema itms-apps://.')
                             ->maxLength(500)
                             ->visible(fn (Get $get): bool => $get('action_type') === AppAnnouncement::ACTION_TYPE_PLATFORM_SPECIFIC),
+                    ])
+                    ->columns(2),
+
+                Section::make('Contenido del Aviso o Banner (Firestore: announcements)')
+                    ->description('Texto e imagen que se muestran dentro de la tarjeta o modal de la app.')
+                    ->schema([
+                        TextInput::make('title')
+                            ->label('Título del aviso o patrocinador')
+                            ->placeholder('Ej: ¡Nueva versión disponible! / ¿Te gusta ScoreBox?')
+                            ->required()
+                            ->maxLength(100),
+
+                        TextInput::make('firestore_id')
+                            ->label('ID del Documento en Firestore (Slug)')
+                            ->placeholder('Ej: valorar_app_google_play, aviso_actualizacion')
+                            ->helperText('Identificador único del documento en la colección announcements. Si se deja en blanco, se genera automáticamente a partir del título.')
+                            ->maxLength(100),
+
+                        Textarea::make('message')
+                            ->label('Mensaje / Descripción')
+                            ->placeholder('Ej: Hemos añadido mejoras en la biblioteca de partituras y nuevas funciones.')
+                            ->rows(3)
+                            ->columnSpanFull()
+                            ->maxLength(255),
+
+                        FileUpload::make('image_file')
+                            ->label('Subir imagen del banner publicitario (Opcional)')
+                            ->disk('public')
+                            ->directory('announcements')
+                            ->image()
+                            ->imageEditor()
+                            ->maxSize(5120)
+                            ->helperText('Sube una imagen o creatividad publicitaria (.jpg, .png, .webp). Se generará automáticamente la URL pública para la app.')
+                            ->columnSpanFull(),
+
+                        TextInput::make('image_url')
+                            ->label('O URL directa de imagen externa (Opcional)')
+                            ->placeholder('https://images.unsplash.com/... o https://tuservidor.com/banner.png')
+                            ->url()
+                            ->helperText('Si el patrocinador aloja la imagen en Unsplash, su propio servidor web o CDN, puedes pegar la URL aquí.')
+                            ->columnSpanFull()
+                            ->maxLength(500),
                     ])
                     ->columns(2),
             ]);
