@@ -114,11 +114,13 @@ final class ScoreDocumentApiTest extends TestCase
             'title' => 'Amparito Roca',
             'music_genre_id' => $pasodoble->id,
             'band_type_id' => $banda->id,
+            'genre' => 'Pasodoble',
         ]);
         $score2 = ScoreDocument::factory()->create([
             'title' => 'Sinfonía 5',
             'music_genre_id' => null,
             'band_type_id' => $orquesta->id,
+            'genre' => 'Clásica',
         ]);
 
         // Filter by genre

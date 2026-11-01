@@ -138,4 +138,28 @@ final class AppAnnouncementManagementTest extends TestCase
 
         $response->assertSuccessful();
     }
+
+    public function test_it_renders_filament_announcements_create_page(): void
+    {
+        $response = $this->actingAs($this->adminUser)->get(AppAnnouncementResource::getUrl('create'));
+
+        $response->assertSuccessful();
+    }
+
+    public function test_it_renders_filament_announcements_edit_page(): void
+    {
+        $announcement = AppAnnouncement::factory()->create([
+            'action_type' => AppAnnouncement::ACTION_TYPE_PLATFORM_SPECIFIC,
+            'action_text_android' => 'Valorar en Google Play',
+            'action_url_android' => 'market://details?id=com.events.mymusicalscores',
+            'action_text_ios' => 'Valorar en App Store',
+            'action_url_ios' => 'https://apps.apple.com/app/scorebox/id123',
+        ]);
+
+        $response = $this->actingAs($this->adminUser)->get(AppAnnouncementResource::getUrl('edit', [
+            'record' => $announcement,
+        ]));
+
+        $response->assertSuccessful();
+    }
 }

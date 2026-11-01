@@ -662,3 +662,235 @@ Para cualquier ajuste en el backend del panel de administración:
   * [`app/Filament/Resources/BandTypes/BandTypeResource.php`](file:///c:/Users/pable/Documents/Webs/Score/aministrador/app/Filament/Resources/BandTypes/BandTypeResource.php)
 * **Seeder Inicial:** [`database/seeders/MusicGenreAndBandTypeSeeder.php`](file:///c:/Users/pable/Documents/Webs/Score/aministrador/database/seeders/MusicGenreAndBandTypeSeeder.php)
 * **Suite de Pruebas:** [`tests/Feature/ScoreDocuments/ScoreDocumentApiTest.php`](file:///c:/Users/pable/Documents/Webs/Score/aministrador/tests/Feature/ScoreDocuments/ScoreDocumentApiTest.php)
+
+---
+
+## 7. Endpoints de Creación y Automatización (Backoffice API)
+
+Estos endpoints permiten alimentar el panel administrativo de ScoreBox desde sistemas externos, agentes o automatizaciones. Requieren autenticación mediante cabecera `X-ScoreBox-Api-Key` o `Authorization: Bearer <API_KEY>`.
+
+---
+
+### 7.1. Crear Campaña de Marketing (`POST /api/v1/campaigns`)
+
+Crea una nueva campaña en la base de datos en estado **borrador (`draft`)**. Queda lista en el panel administrativo (`/admin/marketing-campaigns`) para que el administrador la revise, valide destinatarios y proceda a enviarla.
+
+#### Cabeceras HTTP:
+```http
+POST /api/v1/campaigns HTTP/1.1
+Host: admin.scorebox.pro
+X-ScoreBox-Api-Key: TU_API_KEY
+Content-Type: application/json
+Accept: application/json
+```
+
+#### Parámetros en el Cuerpo (JSON):
+| Campo | Tipo | Obligatorio | Por defecto | Descripción |
+| :--- | :--- | :---: | :---: | :--- |
+| `subject` | `string` | **Sí** | - | Asunto o título del correo de la campaña. |
+| `content` | `string` | **Sí** | - | Contenido HTML o texto del mensaje. |
+| `campaign_type` | `string` | No | `standard` | Tipo de campaña: `standard` o `promotional_code`. |
+| `target_segment` | `string` | No | `all` | Segmento objetivo: `all`, `free`, `premium`. |
+| `target_platform` | `string` | No | `all` | Plataforma: `all`, `android`, `ios`. |
+| `target_trial_status` | `string` | No | `all` | Estado de prueba: `all`, `trial_active`, `trial_expired`, `pro`, `free`. |
+| `target_instrument` | `string` | No | `null` | Instrumento específico a filtrar (ej. `Clarinete`, `Saxofón`). |
+| `exclude_previous_promo_recipients` | `boolean` | No | `true` | Excluir músicos que ya recibieron un código anteriormente. |
+| `is_test` | `boolean` | No | `false` | Indica si es un borrador de prueba interno. |
+| `scheduled_at` | `datetime` | No | `null` | Fecha programada para el envío automático (formato ISO 8601). |
+
+#### Ejemplo de Petición:
+```json
+{
+  "subject": "¡Novedades de Primavera en ScoreBox!",
+  "content": "<p>Hola músico, hemos subido más de 50 nuevas partituras para banda de música.</p>",
+  "target_segment": "free",
+  "target_platform": "android",
+  "target_trial_status": "trial_expired",
+  "target_instrument": "Clarinete"
+}
+```
+
+#### Respuesta Exitosa (`201 Created`):
+```json
+{
+  "success": true,
+  "message": "Campaña creada correctamente en estado borrador. Ha quedado preparada para que el administrador la revise y la envíe.",
+  "data": {
+    "id": 8,
+    "subject": "¡Novedades de Primavera en ScoreBox!",
+    "content": "<p>Hola músico, hemos subido más de 50 nuevas partituras para banda de música.</p>",
+    "status": "draft",
+    "campaign_type": "standard",
+    "target_segment": "free",
+    "target_platform": "android",
+    "target_trial_status": "trial_expired",
+    "target_instrument": "Clarinete",
+    "exclude_previous_promo_recipients": true,
+    "is_test": false,
+    "recipients_count": 0,
+    "sent_count": 0,
+    "failed_count": 0,
+    "scheduled_at": null,
+    "sent_at": null,
+    "created_at": "2026-11-01T09:00:00+01:00"
+  }
+}
+```
+
+---
+
+### 7.2. Enviar Obras y Partituras al Catálogo (`POST /api/v1/scores` y `POST /api/v1/scores/batch`)
+
+Permite registrar o actualizar piezas en el catálogo, admitiendo tanto una **única pieza** como **múltiples piezas en lote (batch)**. Si se especifica un `sku` que ya existe, la obra es actualizada; si no, se crea una nueva. Además, resuelve o crea automáticamente el autor, género musical y tipo de agrupación si se pasan como texto.
+
+#### A) Envío de una sola pieza:
+```http
+POST /api/v1/scores HTTP/1.1
+Host: admin.scorebox.pro
+X-ScoreBox-Api-Key: TU_API_KEY
+Content-Type: application/json
+Accept: application/json
+```
+```json
+{
+  "title": "La Madrugá",
+  "sku": "score_la_madruga",
+  "author": "Abel Moreno",
+  "composer": "Abel Moreno Gómez",
+  "genre": "Marcha de Procesión",
+  "band_type": "Banda de Música",
+  "instrument": "Partitura Completa / Score",
+  "difficulty": "medium",
+  "price": 0.00,
+  "is_premium_only": false,
+  "description": "Marcha fúnebre para banda de música inspirada en la Semana Santa de Sevilla.",
+  "file_path": "score_documents/la_madruga.pdf"
+}
+```
+
+#### B) Envío de múltiples piezas en lote (Batch):
+Admite el objeto con clave `"pieces"`, `"scores"`, `"items"` o una lista JSON directa:
+```json
+{
+  "pieces": [
+    {
+      "title": "Amparito Roca",
+      "sku": "score_amparito_roca",
+      "author": "Jaime Texidor",
+      "genre": "Pasodoble",
+      "band_type": "Banda de Música",
+      "difficulty": "medium"
+    },
+    {
+      "title": "Suspiros de España",
+      "sku": "score_suspiros_espana",
+      "author": "Antonio Álvarez Alonso",
+      "genre": "Pasodoble",
+      "band_type": "Banda de Música",
+      "difficulty": "hard"
+    }
+  ]
+}
+```
+
+#### Respuesta Exitosa en Lote (`201 Created`):
+```json
+{
+  "success": true,
+  "message": "Se han procesado 2 piezas en el catálogo (2 creadas, 0 actualizadas).",
+  "summary": {
+    "total_received": 2,
+    "processed": 2,
+    "created": 2,
+    "updated": 0,
+    "failed": 0
+  },
+  "errors": [],
+  "data": [
+    {
+      "id": 12,
+      "title": "Amparito Roca",
+      "sku": "score_amparito_roca",
+      "composer": "Jaime Texidor",
+      "genre": "Pasodoble",
+      "is_active": true
+    },
+    {
+      "id": 13,
+      "title": "Suspiros de España",
+      "sku": "score_suspiros_espana",
+      "composer": "Antonio Álvarez Alonso",
+      "genre": "Pasodoble",
+      "is_active": true
+    }
+  ]
+}
+```
+
+---
+
+### 7.3. Crear Avisos en App (`POST /api/v1/announcements`)
+
+Registra un nuevo aviso para los usuarios de la app móvil. **Por diseño, el aviso siempre se crea despublicado (`is_active = false`, `enabled: false` en Firestore)** para que el administrador pueda revisarlo en el panel (`/admin/app-announcements`) y publicarlo activando el toggle "En vivo (App)".
+
+#### Cabeceras HTTP:
+```http
+POST /api/v1/announcements HTTP/1.1
+Host: admin.scorebox.pro
+X-ScoreBox-Api-Key: TU_API_KEY
+Content-Type: application/json
+Accept: application/json
+```
+
+#### Parámetros en el Cuerpo (JSON):
+| Campo | Tipo | Obligatorio | Por defecto | Descripción |
+| :--- | :--- | :---: | :---: | :--- |
+| `title` | `string` | **Sí** | - | Título principal del aviso o banner. |
+| `message` | `string` | No | `null` | Mensaje descriptivo o cuerpo del aviso. |
+| `type` | `string` | No | `info` | Tipo de aviso: `info`, `warning`, `success`, `promo`, `ad`. |
+| `target_platform` | `string` | No | `all` | Plataforma destino: `all`, `android`, `ios`. |
+| `image_url` | `string` | No | `null` | URL pública de la imagen o banner. |
+| `action_type` | `string` | No | `unified` | Tipo de acción: `unified` o `platform_specific`. |
+| `action_text` | `string` | No | `null` | Texto del botón (acción unificada). |
+| `action_url` | `string` | No | `null` | URL de destino al pulsar (acción unificada). |
+| `action_text_android` | `string` | No | `null` | Texto botón para Android (en acción específica). |
+| `action_url_android` | `string` | No | `null` | Enlace para Android (en acción específica). |
+| `action_text_ios` | `string` | No | `null` | Texto botón para iOS (en acción específica). |
+| `action_url_ios` | `string` | No | `null` | Enlace para iOS (en acción específica). |
+| `hide_for_pro` | `boolean` | No | `false` | Si es true, los usuarios PRO no verán el banner (automático para tipo `ad`). |
+| `firestore_id` | `string` | No | Auto (slug) | ID del documento en la colección `announcements` de Firestore. |
+
+#### Ejemplo de Petición:
+```json
+{
+  "title": "Mantenimiento Técnico Programado",
+  "message": "Este domingo de 02:00 a 04:00 AM se realizarán tareas de mantenimiento en la nube.",
+  "type": "warning",
+  "target_platform": "all",
+  "action_text": "Más Información",
+  "action_url": "https://scorebox.pro/noticias/mantenimiento"
+}
+```
+
+#### Respuesta Exitosa (`201 Created`):
+```json
+{
+  "success": true,
+  "message": "Aviso en app creado correctamente. Ha quedado despublicado (inactivo) preparado para que el administrador lo revise y lo publique.",
+  "data": {
+    "id": 5,
+    "firestore_id": "mantenimiento_tecnico_programado",
+    "title": "Mantenimiento Técnico Programado",
+    "message": "Este domingo de 02:00 a 04:00 AM se realizarán tareas de mantenimiento en la nube.",
+    "type": "warning",
+    "target_platform": "all",
+    "action_type": "unified",
+    "action_text": "Más Información",
+    "action_url": "https://scorebox.pro/noticias/mantenimiento",
+    "is_active": false,
+    "synced_to_firestore_at": "2026-11-01T09:05:00+01:00",
+    "created_at": "2026-11-01T09:05:00+01:00"
+  }
+}
+```
+
