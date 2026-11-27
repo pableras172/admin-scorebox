@@ -13,6 +13,7 @@ use Filament\Actions\EditAction;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Tables\Columns\IconColumn;
+use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
@@ -24,18 +25,26 @@ class PartnersTable
     {
         return $table
             ->columns([
-                TextColumn::make('partner_id')
-                    ->label('ID Partner')
-                    ->badge()
-                    ->color('gray')
-                    ->searchable()
-                    ->sortable(),
+                ImageColumn::make('logo_url')
+                    ->label('Logo')
+                    ->disk('public')
+                    ->circular()
+                    ->defaultImageUrl(fn () => 'https://ui-avatars.com/api/?background=0288D1&color=fff&name=P')
+                    ->width(40)
+                    ->height(40),
 
                 TextColumn::make('name')
                     ->label('Nombre')
                     ->searchable()
                     ->sortable()
                     ->weight('bold'),
+
+                TextColumn::make('partner_id')
+                    ->label('ID Partner')
+                    ->badge()
+                    ->color('gray')
+                    ->searchable()
+                    ->sortable(),
 
                 TextColumn::make('contact_email')
                     ->label('Email de Contacto')
@@ -56,16 +65,16 @@ class PartnersTable
                     ->sortable(),
 
                 TextColumn::make('total_conversions')
-                    ->label('Ventas PRO')
+                    ->label('Conversiones')
                     ->badge()
                     ->color('primary')
                     ->sortable(),
 
                 TextColumn::make('pending_payout_eur')
-                    ->label('Pendiente de Pago')
+                    ->label('Pendiente Payout')
                     ->money('EUR')
-                    ->badge()
-                    ->color(fn (float $state): string => $state > 0 ? 'warning' : 'gray')
+                    ->color(fn (Partner $record): string => $record->pending_payout_eur > 0 ? 'warning' : 'gray')
+                    ->weight('bold')
                     ->sortable(),
 
                 IconColumn::make('is_active')
@@ -74,7 +83,7 @@ class PartnersTable
                     ->sortable(),
 
                 TextColumn::make('created_at')
-                    ->label('Registrado')
+                    ->label('Fecha de Alta')
                     ->dateTime('d/m/Y')
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
@@ -141,17 +150,24 @@ class PartnersTable
                     }),
 
                 Action::make('refreshFromFirestore')
-                    ->label('Sincronizar')
+                    ->label('Sincronizar Métricas')
                     ->icon('heroicon-o-arrow-path')
                     ->color('info')
                     ->action(function (Partner $record): void {
-                        app(FirestorePartnerGateway::class)->refreshPartnerAggregates($record);
-
-                        Notification::make()
-                            ->title('Métricas actualizadas')
-                            ->body("Se han recalculado los canjes y ventas desde Cloud Firestore para {$record->name}.")
-                            ->success()
-                            ->send();
+                        try {
+                            app(FirestorePartnerGateway::class)->refreshPartnerAggregates($record);
+                            Notification::make()
+                                ->title('Métricas actualizadas')
+                                ->body("Se han recalculado los canjes y conversiones para {$record->name}.")
+                                ->success()
+                                ->send();
+                        } catch (\Throwable $e) {
+                            Notification::make()
+                                ->title('Error de sincronización')
+                                ->body($e->getMessage())
+                                ->danger()
+                                ->send();
+                        }
                     }),
 
                 EditAction::make(),

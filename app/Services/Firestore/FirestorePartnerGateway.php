@@ -30,6 +30,7 @@ class FirestorePartnerGateway
             $data = [
                 'partnerId' => $partner->partner_id,
                 'name' => $partner->name,
+                'logoUrl' => $partner->logo_full_url ?? $partner->logo_url ?? null,
                 'contactEmail' => $partner->contact_email,
                 'commissionRate' => (float) $partner->commission_rate,
                 'totalRedemptions' => (int) $partner->total_redemptions,

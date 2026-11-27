@@ -30,8 +30,17 @@ class PartnerPanelProvider extends PanelProvider
             ->passwordReset()
             ->profile()
             ->brandName('ScoreBox Partners')
-            ->brandLogo(fn () => view('filament.admin.logo'))
-            ->brandLogoHeight('2.2rem')
+            ->brandLogo(function () {
+                /** @var \App\Models\PartnerUser|null $user */
+                $user = \Illuminate\Support\Facades\Auth::guard('partner')->user();
+                $partner = $user?->partner;
+
+                return view('filament.partner.logo', [
+                    'logoUrl' => $partner?->logo_full_url,
+                    'partnerName' => $partner?->name ?? 'ScoreBox Partners',
+                ]);
+            })
+            ->brandLogoHeight('2.5rem')
             ->favicon(fn () => asset('images/logo.png'))
             ->colors([
                 'primary' => '#0288D1',

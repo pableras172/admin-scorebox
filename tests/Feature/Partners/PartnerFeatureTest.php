@@ -29,6 +29,7 @@ final class PartnerFeatureTest extends TestCase
         $partner = Partner::create([
             'partner_id' => 'tienda_harmony',
             'name' => 'Instrumentos Harmony',
+            'logo_url' => 'partners/logos/harmony.png',
             'contact_email' => 'contacto@harmonymadrid.es',
             'commission_rate' => 0.25,
             'total_redemptions' => 10,
@@ -41,6 +42,7 @@ final class PartnerFeatureTest extends TestCase
         $this->assertSame('tienda_harmony', $partner->partner_id);
         $this->assertSame('25%', $partner->commission_percent);
         $this->assertSame(20.0, $partner->conversion_rate);
+        $this->assertStringContainsString('storage/partners/logos/harmony.png', (string) $partner->logo_full_url);
     }
 
     public function test_promo_code_code_is_normalized_to_uppercase(): void
