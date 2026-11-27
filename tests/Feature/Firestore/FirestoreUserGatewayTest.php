@@ -468,6 +468,66 @@ final class FirestoreUserGatewayTest extends LaravelTestCase
         $this->assertSame('INVALID_DOCUMENT', $result->error());
     }
 
+    public function test_it_calculates_ai_stats_correctly(): void
+    {
+        Cache::flush();
+
+        $snapshot1 = new class(['uid' => 'u1', 'email' => 'u1@example.com', 'purchasedAiScansBalance' => 100, 'freeAiScansUsed' => 3, 'proAiScansMonth' => 10])
+        {
+            public function __construct(private readonly array $data) {}
+            public function data(): array { return $this->data; }
+        };
+
+        $snapshot2 = new class(['uid' => 'u2', 'email' => 'u2@example.com', 'purchasedAiScansBalance' => 25, 'freeAiScansUsed' => 1, 'proAiScansMonth' => 0])
+        {
+            public function __construct(private readonly array $data) {}
+            public function data(): array { return $this->data; }
+        };
+
+        $snapshot3 = new class(['uid' => 'u3', 'email' => 'u3@example.com', 'purchasedAiScansBalance' => 0, 'freeAiScansUsed' => 0, 'proAiScansMonth' => 0])
+        {
+            public function __construct(private readonly array $data) {}
+            public function data(): array { return $this->data; }
+        };
+
+        $query = new class([$snapshot1, $snapshot2, $snapshot3])
+        {
+            public function __construct(private readonly array $docs) {}
+            public function where(string $f, string $op, mixed $v): self { return $this; }
+            public function orderBy(string $f, string $d = 'ASC'): self { return $this; }
+            public function documents(): array { return $this->docs; }
+        };
+
+        $collection = new class($query)
+        {
+            public function __construct(private readonly object $query) {}
+            public function where(string $f, string $op, mixed $v): object { return $this->query; }
+            public function orderBy(string $f, string $d = 'ASC'): object { return $this->query; }
+            public function documents(): array { return $this->query->documents(); }
+        };
+
+        $client = new class($collection)
+        {
+            public function __construct(private readonly object $collection) {}
+            public function collection(string $name): object { return $this->collection; }
+        };
+
+        $factory = Mockery::mock(FirestoreClientFactory::class);
+        $factory->shouldReceive('make')->once()->andReturn($client);
+
+        $gateway = new FirestoreUserGateway($factory);
+        $result = $gateway->getAiStats();
+
+        $this->assertTrue($result->isSuccess());
+        $this->assertSame(125, $result->data()['total_purchased_balance']);
+        $this->assertSame(2, $result->data()['users_with_balance']);
+        $this->assertSame(4, $result->data()['total_free_scans_used']);
+        $this->assertSame(10, $result->data()['total_pro_scans_month']);
+        $this->assertSame(14, $result->data()['total_scans_used']);
+        $this->assertSame(2, $result->data()['active_ai_users']);
+        $this->assertSame(3, $result->data()['total_users']);
+    }
+
     protected function tearDown(): void
     {
         Mockery::close();

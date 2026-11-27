@@ -65,6 +65,21 @@ class ScoreBoxUsersTableSearchTest extends TestCase
 
         $filteredByAndroid = ScoreBoxUsersTable::filterUsersForFilters($users, ['platform' => 'android']);
         $this->assertSame(['u1', 'u3'], $filteredByAndroid->pluck('uid')->all());
+
+        $usersWithAi = collect([
+            new FirestoreUser(['uid' => 'u1', 'purchasedAiScansBalance' => 100, 'freeAiScansUsed' => 3, 'proAiScansMonth' => 0]),
+            new FirestoreUser(['uid' => 'u2', 'purchasedAiScansBalance' => 0, 'freeAiScansUsed' => 3, 'proAiScansMonth' => 0]),
+            new FirestoreUser(['uid' => 'u3', 'purchasedAiScansBalance' => 0, 'freeAiScansUsed' => 0, 'proAiScansMonth' => 0]),
+        ]);
+
+        $filteredWithBalance = ScoreBoxUsersTable::filterUsersForFilters($usersWithAi, ['ai_status' => 'with_balance']);
+        $this->assertSame(['u1'], $filteredWithBalance->pluck('uid')->all());
+
+        $filteredExhaustedFree = ScoreBoxUsersTable::filterUsersForFilters($usersWithAi, ['ai_status' => 'exhausted_free']);
+        $this->assertSame(['u1', 'u2'], $filteredExhaustedFree->pluck('uid')->all());
+
+        $filteredNoUsage = ScoreBoxUsersTable::filterUsersForFilters($usersWithAi, ['ai_status' => 'no_usage']);
+        $this->assertSame(['u3'], $filteredNoUsage->pluck('uid')->all());
     }
 
     public function test_view_scorebox_user_renders_without_type_error(): void

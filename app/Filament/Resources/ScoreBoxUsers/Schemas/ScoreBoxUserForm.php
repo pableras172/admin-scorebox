@@ -139,6 +139,57 @@ class ScoreBoxUserForm
                             ->disabled(),
                     ])
                     ->columns(3),
+                Section::make('Profesor Sebastian (IA) y Saldo de Consultas')
+                    ->description('Estado de consumo de IA, cupos y saldo adquirido de paquetes de consultas.')
+                    ->schema([
+                        TextInput::make('purchasedAiScansBalance')
+                            ->label('Saldo de Consultas Adquiridas')
+                            ->formatStateUsing(function (?int $state, ?FirestoreUser $record): string {
+                                $balance = (int) ($record?->purchasedAiScansBalance ?? $state ?? 0);
+
+                                return $balance > 0 ? "{$balance} consultas disponibles" : '0 consultas (Sin saldo)';
+                            })
+                            ->disabled(),
+                        TextInput::make('freeAiScansUsed')
+                            ->label('Consultas Gratuitas Usadas')
+                            ->formatStateUsing(function (?int $state, ?FirestoreUser $record): string {
+                                $used = (int) ($record?->freeAiScansUsed ?? $state ?? 0);
+
+                                return "{$used} de 3 de bienvenida consumidas";
+                            })
+                            ->disabled(),
+                        TextInput::make('proAiScansMonth')
+                            ->label('Consumo Mensual PRO')
+                            ->formatStateUsing(function (?int $state, ?FirestoreUser $record): string {
+                                $used = (int) ($record?->proAiScansMonth ?? $state ?? 0);
+
+                                return "{$used} de 50 consultas/mes";
+                            })
+                            ->disabled(),
+                        TextInput::make('lastAiScanTimestamp')
+                            ->label('Última Consulta IA')
+                            ->formatStateUsing(function (?int $state, ?FirestoreUser $record): string {
+                                $ts = $record?->lastAiScanTimestamp ?? $state;
+                                if (! $ts) {
+                                    return 'Sin consultas registradas';
+                                }
+
+                                return date('d/m/Y H:i', (int) ($ts / 1000));
+                            })
+                            ->disabled(),
+                        TextInput::make('proAiMonthTimestamp')
+                            ->label('Inicio de Ciclo PRO Mensual')
+                            ->formatStateUsing(function (?int $state, ?FirestoreUser $record): string {
+                                $ts = $record?->proAiMonthTimestamp ?? $state;
+                                if (! $ts) {
+                                    return 'No iniciado';
+                                }
+
+                                return date('d/m/Y H:i', (int) ($ts / 1000));
+                            })
+                            ->disabled(),
+                    ])
+                    ->columns(3),
                 Section::make('Auditoría')
                     ->schema([
                         TextInput::make('createdAt')

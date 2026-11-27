@@ -117,6 +117,30 @@ class UsesScoreBox extends StatsOverviewWidget
                 ->color('gray');
         }
 
+        // 5. Consultas Profesor Sebastian (IA)
+        try {
+            $aiResult = app(FirestoreUserGateway::class)->getAiStats();
+            $aiData = is_array($aiResult->data()) ? $aiResult->data() : [];
+            $totalBalance = (int) ($aiData['total_purchased_balance'] ?? 0);
+            $activeUsers = (int) ($aiData['active_ai_users'] ?? 0);
+            $totalScans = (int) ($aiData['total_scans_used'] ?? 0);
+
+            $stats[] = Stat::make('Profesor Sebastian (IA)', number_format($totalBalance, 0, ',', '.'))
+                ->description("{$totalBalance} saldo global · {$activeUsers} usuarios activos ({$totalScans} consultas)")
+                ->descriptionIcon('heroicon-m-sparkles')
+                ->icon('heroicon-o-sparkles')
+                ->color('primary');
+        } catch (\Throwable $exception) {
+            Log::error('ScoreBox widget failed to load AI stats.', [
+                'error' => $exception->getMessage(),
+            ]);
+
+            $stats[] = Stat::make('Profesor Sebastian (IA)', '-')
+                ->description('Sin datos')
+                ->icon('heroicon-o-sparkles')
+                ->color('gray');
+        }
+
         return $stats;
     }
 }

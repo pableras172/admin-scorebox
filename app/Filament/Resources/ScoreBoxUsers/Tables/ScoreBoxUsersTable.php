@@ -138,6 +138,31 @@ class ScoreBoxUsersTable
                     continue;
                 }
 
+                if ($key === 'ai_status') {
+                    $purchased = (int) ($user->purchasedAiScansBalance ?? 0);
+                    $freeUsed = (int) ($user->freeAiScansUsed ?? 0);
+                    $proUsed = (int) ($user->proAiScansMonth ?? 0);
+                    $totalUsed = $freeUsed + $proUsed;
+
+                    if ($normalizedValue === 'with_balance' && $purchased <= 0) {
+                        return false;
+                    }
+
+                    if ($normalizedValue === 'active_users' && $purchased === 0 && $totalUsed === 0) {
+                        return false;
+                    }
+
+                    if ($normalizedValue === 'exhausted_free' && $freeUsed < 3) {
+                        return false;
+                    }
+
+                    if ($normalizedValue === 'no_usage' && ($purchased > 0 || $totalUsed > 0)) {
+                        return false;
+                    }
+
+                    continue;
+                }
+
                 if ($key === 'isPremium') {
                     $expected = filter_var($value, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
 
@@ -203,6 +228,11 @@ class ScoreBoxUsersTable
                         'cloudProvider' => self::normalizeStringValue($user['cloudProvider'] ?? null),
                         'cloudAccountEmail' => self::normalizeStringValue($user['cloudAccountEmail'] ?? null),
                         'lastBackupAt' => self::normalizeStringValue($user['lastBackupAt'] ?? null),
+                        'purchasedAiScansBalance' => (int) ($user['purchasedAiScansBalance'] ?? 0),
+                        'freeAiScansUsed' => (int) ($user['freeAiScansUsed'] ?? 0),
+                        'proAiScansMonth' => (int) ($user['proAiScansMonth'] ?? 0),
+                        'proAiMonthTimestamp' => $userObj->proAiMonthTimestamp,
+                        'lastAiScanTimestamp' => $userObj->lastAiScanTimestamp,
                     ]);
 
                     return $model;
@@ -354,6 +384,34 @@ class ScoreBoxUsersTable
                         default => null,
                     })
                     ->toggleable(),
+                TextColumn::make('purchasedAiScansBalance')
+                    ->label('Saldo IA')
+                    ->badge()
+                    ->formatStateUsing(function (?int $state, FirestoreUser $record): string {
+                        $balance = (int) ($record->purchasedAiScansBalance ?? 0);
+                        if ($balance > 0) {
+                            return "{$balance} consultas";
+                        }
+                        $used = (int) ($record->freeAiScansUsed ?? 0) + (int) ($record->proAiScansMonth ?? 0);
+
+                        return $used > 0 ? "0 saldo ({$used} usadas)" : 'Sin uso';
+                    })
+                    ->color(function (?int $state, FirestoreUser $record): string {
+                        $balance = (int) ($record->purchasedAiScansBalance ?? 0);
+                        if ($balance > 0) {
+                            return 'success';
+                        }
+                        $used = (int) ($record->freeAiScansUsed ?? 0) + (int) ($record->proAiScansMonth ?? 0);
+
+                        return $used > 0 ? 'warning' : 'gray';
+                    })
+                    ->icon(function (?int $state, FirestoreUser $record): ?string {
+                        $balance = (int) ($record->purchasedAiScansBalance ?? 0);
+
+                        return $balance > 0 ? 'heroicon-m-sparkles' : null;
+                    })
+                    ->sortable()
+                    ->toggleable(),
                 IconColumn::make('isPremium')
                     ->label('Premium')
                     ->boolean(),
@@ -426,6 +484,15 @@ class ScoreBoxUsersTable
                         'google_drive' => 'Google Drive',
                         'icloud_drive' => 'iCloud Drive',
                         'none' => 'Sin Copia / Desactivado',
+                    ])
+                    ->placeholder('Todos'),
+                SelectFilter::make('ai_status')
+                    ->label('Profesor Sebastian (IA)')
+                    ->options([
+                        'with_balance' => 'Con saldo comprado (>0)',
+                        'active_users' => 'Usuarios activos con IA',
+                        'exhausted_free' => 'Consultas gratuitas agotadas (3/3)',
+                        'no_usage' => 'Sin actividad en IA',
                     ])
                     ->placeholder('Todos'),
                 TernaryFilter::make('isPremium')

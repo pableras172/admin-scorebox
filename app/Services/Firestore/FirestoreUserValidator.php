@@ -83,6 +83,11 @@ final class FirestoreUserValidator
             'cloudProvider' => self::normalizeCloudProvider($document['cloudProvider'] ?? $document['cloud_provider'] ?? $document['cloudStorageProvider'] ?? null),
             'cloudAccountEmail' => self::normalizeOptionalString($document['cloudAccountEmail'] ?? $document['cloudEmail'] ?? $document['cloud_storage_account_email'] ?? null),
             'lastBackupAt' => self::normalizeTimestamp($document['lastBackupAt'] ?? $document['last_backup_at'] ?? $document['backupTime'] ?? null),
+            'purchasedAiScansBalance' => self::normalizeInteger($document['purchasedAiScansBalance'] ?? 0),
+            'freeAiScansUsed' => self::normalizeInteger($document['freeAiScansUsed'] ?? 0),
+            'proAiScansMonth' => self::normalizeInteger($document['proAiScansMonth'] ?? 0),
+            'proAiMonthTimestamp' => self::normalizeNumericTimestamp($document['proAiMonthTimestamp'] ?? null),
+            'lastAiScanTimestamp' => self::normalizeNumericTimestamp($document['lastAiScanTimestamp'] ?? null),
         ];
 
         if (array_key_exists('displayName', $document) && $document['displayName'] !== null && ! is_string($document['displayName'])) {
@@ -113,6 +118,19 @@ final class FirestoreUserValidator
         }
 
         return (bool) $value;
+    }
+
+    private static function normalizeInteger(mixed $value, int $default = 0): int
+    {
+        if (is_int($value)) {
+            return $value;
+        }
+
+        if (is_numeric($value)) {
+            return (int) $value;
+        }
+
+        return $default;
     }
 
     private static function normalizePlatform(mixed $value): ?string

@@ -29,6 +29,15 @@ final class DashboardWidgetsTest extends TestCase
             'premium' => 25,
             'free' => 125,
         ]));
+        $mockGateway->shouldReceive('getAiStats')->andReturn(FirestoreResult::success([
+            'total_purchased_balance' => 425,
+            'users_with_balance' => 8,
+            'total_free_scans_used' => 30,
+            'total_pro_scans_month' => 45,
+            'total_scans_used' => 75,
+            'active_ai_users' => 14,
+            'total_users' => 150,
+        ]));
 
         $this->app->instance(FirestoreUserGateway::class, $mockGateway);
 
@@ -52,11 +61,12 @@ final class DashboardWidgetsTest extends TestCase
         $widget = new UsesScoreBox;
         $stats = $widget->getStats();
 
-        $this->assertCount(4, $stats);
+        $this->assertCount(5, $stats);
         $this->assertEquals('150', $stats[0]->getValue());
         $this->assertEquals('1', $stats[1]->getValue());
         $this->assertEquals('1', $stats[2]->getValue());
         $this->assertEquals('0', $stats[3]->getValue());
+        $this->assertEquals('425', $stats[4]->getValue());
     }
 
     public function test_latest_campaigns_widget_renders_successfully(): void

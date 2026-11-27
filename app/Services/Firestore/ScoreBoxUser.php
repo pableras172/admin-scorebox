@@ -28,6 +28,11 @@ final class ScoreBoxUser
         public readonly ?string $cloudProvider = null,
         public readonly ?string $cloudAccountEmail = null,
         public readonly ?string $lastBackupAt = null,
+        public readonly int $purchasedAiScansBalance = 0,
+        public readonly int $freeAiScansUsed = 0,
+        public readonly int $proAiScansMonth = 0,
+        public readonly ?int $proAiMonthTimestamp = null,
+        public readonly ?int $lastAiScanTimestamp = null,
     ) {}
 
     public static function fromArray(array $data): self
@@ -58,6 +63,11 @@ final class ScoreBoxUser
             cloudProvider: self::asNullableString($data['cloudProvider'] ?? null),
             cloudAccountEmail: self::asNullableString($data['cloudAccountEmail'] ?? null),
             lastBackupAt: self::asNullableString($data['lastBackupAt'] ?? null),
+            purchasedAiScansBalance: isset($data['purchasedAiScansBalance']) && is_numeric($data['purchasedAiScansBalance']) ? (int) $data['purchasedAiScansBalance'] : 0,
+            freeAiScansUsed: isset($data['freeAiScansUsed']) && is_numeric($data['freeAiScansUsed']) ? (int) $data['freeAiScansUsed'] : 0,
+            proAiScansMonth: isset($data['proAiScansMonth']) && is_numeric($data['proAiScansMonth']) ? (int) $data['proAiScansMonth'] : 0,
+            proAiMonthTimestamp: isset($data['proAiMonthTimestamp']) && is_numeric($data['proAiMonthTimestamp']) ? (int) $data['proAiMonthTimestamp'] : null,
+            lastAiScanTimestamp: isset($data['lastAiScanTimestamp']) && is_numeric($data['lastAiScanTimestamp']) ? (int) $data['lastAiScanTimestamp'] : null,
         );
     }
 
@@ -88,6 +98,13 @@ final class ScoreBoxUser
             'cloudAccountEmail' => $this->cloudAccountEmail,
             'lastBackupAt' => $this->lastBackupAt,
             'cloudProviderLabel' => $this->getCloudProviderLabel(),
+            'purchasedAiScansBalance' => $this->purchasedAiScansBalance,
+            'freeAiScansUsed' => $this->freeAiScansUsed,
+            'proAiScansMonth' => $this->proAiScansMonth,
+            'proAiMonthTimestamp' => $this->proAiMonthTimestamp,
+            'lastAiScanTimestamp' => $this->lastAiScanTimestamp,
+            'hasPurchasedAiBalance' => $this->purchasedAiScansBalance > 0,
+            'totalAiScansUsed' => $this->freeAiScansUsed + $this->proAiScansMonth,
         ];
     }
 

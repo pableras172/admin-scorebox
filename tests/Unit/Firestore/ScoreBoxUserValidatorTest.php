@@ -86,4 +86,34 @@ final class ScoreBoxUserValidatorTest extends TestCase
             'active' => true,
         ]);
     }
+
+    public function test_ai_quota_and_balance_fields_are_normalized(): void
+    {
+        $payload = [
+            'uid' => 'user_ai_123',
+            'email' => 'maestro@example.com',
+            'purchasedAiScansBalance' => 100,
+            'freeAiScansUsed' => 3,
+            'proAiScansMonth' => 12,
+            'proAiMonthTimestamp' => 1785267918000,
+            'lastAiScanTimestamp' => 1785268918000,
+        ];
+
+        $normalized = FirestoreUserValidator::validate($payload);
+
+        $this->assertSame(100, $normalized['purchasedAiScansBalance']);
+        $this->assertSame(3, $normalized['freeAiScansUsed']);
+        $this->assertSame(12, $normalized['proAiScansMonth']);
+        $this->assertSame(1785267918000, $normalized['proAiMonthTimestamp']);
+        $this->assertSame(1785268918000, $normalized['lastAiScanTimestamp']);
+
+        $user = \App\Services\Firestore\ScoreBoxUser::fromArray($normalized);
+        $this->assertSame(100, $user->purchasedAiScansBalance);
+        $this->assertSame(3, $user->freeAiScansUsed);
+        $this->assertSame(12, $user->proAiScansMonth);
+        $this->assertSame(1785267918000, $user->proAiMonthTimestamp);
+        $this->assertSame(1785268918000, $user->lastAiScanTimestamp);
+        $this->assertTrue($user->toArray()['hasPurchasedAiBalance']);
+        $this->assertSame(15, $user->toArray()['totalAiScansUsed']);
+    }
 }

@@ -322,6 +322,74 @@ class FirestoreUserGateway
         }
     }
 
+    /**
+     * Calculate aggregate statistics for Professor Sebastian AI usage and credit balances.
+     */
+    public function getAiStats(bool $fresh = false): FirestoreResult
+    {
+        $cacheKey = 'firestore:users:ai_stats';
+
+        if (! $fresh && Cache::has($cacheKey)) {
+            $cached = Cache::get($cacheKey);
+            if ($cached instanceof FirestoreResult && $cached->isSuccess()) {
+                return $cached;
+            }
+        }
+
+        try {
+            $allResult = $this->all([], $fresh);
+            if (! $allResult->isSuccess()) {
+                return $allResult;
+            }
+
+            $users = (array) ($allResult->data() ?? []);
+            $totalPurchasedBalance = 0;
+            $usersWithBalance = 0;
+            $totalFreeScansUsed = 0;
+            $totalProScansMonth = 0;
+            $activeAiUsers = 0;
+
+            foreach ($users as $user) {
+                $balance = (int) ($user['purchasedAiScansBalance'] ?? 0);
+                $free = (int) ($user['freeAiScansUsed'] ?? 0);
+                $pro = (int) ($user['proAiScansMonth'] ?? 0);
+                $totalUsed = $free + $pro;
+
+                $totalPurchasedBalance += $balance;
+                if ($balance > 0) {
+                    $usersWithBalance++;
+                }
+
+                $totalFreeScansUsed += $free;
+                $totalProScansMonth += $pro;
+
+                if ($balance > 0 || $totalUsed > 0) {
+                    $activeAiUsers++;
+                }
+            }
+
+            $result = FirestoreResult::success([
+                'total_purchased_balance' => $totalPurchasedBalance,
+                'users_with_balance' => $usersWithBalance,
+                'total_free_scans_used' => $totalFreeScansUsed,
+                'total_pro_scans_month' => $totalProScansMonth,
+                'total_scans_used' => $totalFreeScansUsed + $totalProScansMonth,
+                'active_ai_users' => $activeAiUsers,
+                'total_users' => count($users),
+            ], [
+                'collection' => self::COLLECTION_NAME,
+            ]);
+
+            Cache::put($cacheKey, $result, now()->addSeconds(self::CACHE_TTL_COUNTS));
+
+            return $result;
+        } catch (RuntimeException|\Throwable $exception) {
+            Log::error('Firestore AI stats calculation failed: '.$exception->getMessage());
+
+            return FirestoreResult::failure('FIRESTORE_ERROR', 'Unable to calculate Firestore AI stats.');
+        }
+    }
+
     public function all(array $filters = [], bool $fresh = false): FirestoreResult
     {
         return $this->list($filters, null, 0, $fresh);
@@ -446,6 +514,7 @@ class FirestoreUserGateway
         Cache::forget('firestore:users:count_by_premium');
         Cache::forget('firestore:users:count_by_platform');
         Cache::forget('firestore:users:count_by_cloud_provider');
+        Cache::forget('firestore:users:ai_stats');
         Cache::forget('firestore:users:all:'.md5(json_encode([])));
         Cache::forget('firestore:users:all:'.md5(json_encode(['isPremium' => true])));
         Cache::forget('firestore:users:all:'.md5(json_encode(['isPremium' => false])));
