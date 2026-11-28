@@ -51,8 +51,8 @@ class PartnerRecentRedemptionsWidget extends TableWidget
 
                 $gateway = app(FirestorePartnerGateway::class);
                 $items = collect($gateway->getRedemptionsForPartner($partnerId, 15))
-                    ->map(function (array $item): object {
-                        return (object) [
+                    ->map(function (array $item): array {
+                        return [
                             'id' => (string) ($item['redemptionId'] ?? uniqid()),
                             'code' => (string) ($item['promoCode'] ?? ''),
                             'user' => self::obfuscateEmail($item['userEmail'] ?? null),

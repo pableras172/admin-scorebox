@@ -34,10 +34,10 @@ class PartnerConversionsWidget extends TableWidget
 
                 $gateway = app(FirestorePartnerGateway::class);
                 $items = collect($gateway->getConversionsForPartner($partnerId, 15))
-                    ->map(function (array $item): object {
+                    ->map(function (array $item): array {
                         $platform = strtolower(trim((string) ($item['platform'] ?? 'android')));
 
-                        return (object) [
+                        return [
                             'id' => (string) ($item['conversionId'] ?? uniqid()),
                             'platform' => match ($platform) {
                                 'ios' => 'iOS (App Store)',

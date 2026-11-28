@@ -22,12 +22,62 @@ class PartnerSelfServiceTest extends TestCase
     {
         parent::setUp();
 
-        $mockGateway = Mockery::mock(FirestorePartnerGateway::class);
-        $mockGateway->shouldReceive('syncPartner')->byDefault()->andReturn(true);
-        $mockGateway->shouldReceive('syncPromoCode')->byDefault()->andReturn(true);
-        $mockGateway->shouldReceive('deletePartner')->byDefault()->andReturn(true);
-        $mockGateway->shouldReceive('deletePromoCode')->byDefault()->andReturn(true);
-        $this->app->instance(FirestorePartnerGateway::class, $mockGateway);
+        $fakeGateway = new class extends FirestorePartnerGateway {
+            public function __construct() {}
+
+            public function syncPartner(Partner $partner): bool
+            {
+                return true;
+            }
+
+            public function syncPromoCode(PartnerPromoCode $promoCode): bool
+            {
+                return true;
+            }
+
+            public function deletePartner(string $partnerId): bool
+            {
+                return true;
+            }
+
+            public function deletePromoCode(string $code): bool
+            {
+                return true;
+            }
+
+            public function getRedemptionsForPartner(string $partnerId, ?int $limit = 50): array
+            {
+                return [
+                    [
+                        'redemptionId' => 'redemption_123',
+                        'userEmail' => 'musician@example.com',
+                        'promoCode' => 'HARMONY',
+                        'trialDaysGranted' => 90,
+                        'redeemedAtFormatted' => '28/11/2026 10:00',
+                    ],
+                ];
+            }
+
+            public function getConversionsForPartner(string $partnerId, ?int $limit = 50): array
+            {
+                return [
+                    [
+                        'conversionId' => 'conv_123',
+                        'platform' => 'android',
+                        'commissionAmountEur' => 3.75,
+                        'payoutSettled' => false,
+                        'timestampFormatted' => '28/11/2026 10:15',
+                    ],
+                ];
+            }
+
+            public function refreshPartnerAggregates(Partner $partner): Partner
+            {
+                return $partner;
+            }
+        };
+
+        $this->app->instance(FirestorePartnerGateway::class, $fakeGateway);
     }
 
     public function test_partner_scoped_query_isolates_promo_codes(): void
