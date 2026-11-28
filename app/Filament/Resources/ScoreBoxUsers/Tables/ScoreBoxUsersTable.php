@@ -20,6 +20,7 @@ use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Mail;
 
 class ScoreBoxUsersTable
@@ -256,18 +257,20 @@ class ScoreBoxUsersTable
         };
 
         $countryOptions = function (): array {
-            $result = app(FirestoreUserGateway::class)->all();
-            if (! $result->isSuccess()) {
-                return [];
-            }
+            return Cache::remember('firestore:users:filter_countries', 86400, function (): array {
+                $result = app(FirestoreUserGateway::class)->all();
+                if (! $result->isSuccess()) {
+                    return [];
+                }
 
-            return collect($result->data() ?? [])
-                ->map(fn (array $user) => self::normalizeStringValue($user['country'] ?? null))
-                ->filter(fn (?string $country) => filled($country))
-                ->unique()
-                ->sort()
-                ->mapWithKeys(fn (string $country) => [$country => $country])
-                ->all();
+                return collect($result->data() ?? [])
+                    ->map(fn (array $user) => self::normalizeStringValue($user['country'] ?? null))
+                    ->filter(fn (?string $country) => filled($country))
+                    ->unique()
+                    ->sort()
+                    ->mapWithKeys(fn (string $country) => [$country => $country])
+                    ->all();
+            });
         };
 
         return $table
@@ -448,18 +451,20 @@ class ScoreBoxUsersTable
                 SelectFilter::make('studyType')
                     ->label('Tipo de estudio')
                     ->options(function (): array {
-                        $result = app(FirestoreUserGateway::class)->all();
-                        if (! $result->isSuccess()) {
-                            return [];
-                        }
+                        return Cache::remember('firestore:users:filter_study_types', 86400, function (): array {
+                            $result = app(FirestoreUserGateway::class)->all();
+                            if (! $result->isSuccess()) {
+                                return [];
+                            }
 
-                        return collect($result->data() ?? [])
-                            ->map(fn (array $user) => self::normalizeStringValue($user['studyType'] ?? null))
-                            ->filter(fn (?string $studyType) => filled($studyType))
-                            ->unique()
-                            ->sort()
-                            ->mapWithKeys(fn (string $studyType) => [$studyType => $studyType])
-                            ->all();
+                            return collect($result->data() ?? [])
+                                ->map(fn (array $user) => self::normalizeStringValue($user['studyType'] ?? null))
+                                ->filter(fn (?string $studyType) => filled($studyType))
+                                ->unique()
+                                ->sort()
+                                ->mapWithKeys(fn (string $studyType) => [$studyType => $studyType])
+                                ->all();
+                        });
                     })
                     ->placeholder('Todos los tipos'),
                 SelectFilter::make('platform')

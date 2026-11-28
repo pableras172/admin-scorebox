@@ -19,6 +19,17 @@ final class FirestoreUserGatewayTest extends LaravelTestCase
     protected function setUp(): void
     {
         parent::setUp();
+
+        FirestoreUserGateway::flushRequestCache();
+        Cache::flush();
+    }
+
+    protected function tearDown(): void
+    {
+        FirestoreUserGateway::flushRequestCache();
+        Mockery::close();
+
+        parent::tearDown();
     }
 
     public function test_it_returns_a_validated_user_from_firestore(): void
@@ -526,12 +537,5 @@ final class FirestoreUserGatewayTest extends LaravelTestCase
         $this->assertSame(14, $result->data()['total_scans_used']);
         $this->assertSame(2, $result->data()['active_ai_users']);
         $this->assertSame(3, $result->data()['total_users']);
-    }
-
-    protected function tearDown(): void
-    {
-        Mockery::close();
-
-        parent::tearDown();
     }
 }

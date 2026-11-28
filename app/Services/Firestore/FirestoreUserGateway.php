@@ -17,23 +17,66 @@ class FirestoreUserGateway
 
     private const CACHE_TTL_COUNTS = 1800; // 30 minutes
 
-    private const CACHE_TTL_LIST = 300; // 5 minutes
+    private const CACHE_TTL_LIST = 1800; // 30 minutes
 
-    private const CACHE_TTL_DOC = 300; // 5 minutes
+    private const CACHE_TTL_DOC = 900; // 15 minutes
+
+    private static array $requestCache = [];
 
     public function __construct(
         private readonly FirestoreClientFactory $factory,
     ) {}
 
+    public static function flushRequestCache(): void
+    {
+        self::$requestCache = [];
+    }
+
+    private function getCached(string $cacheKey, bool $fresh): ?FirestoreResult
+    {
+        if ($fresh) {
+            unset(self::$requestCache[$cacheKey]);
+
+            return null;
+        }
+
+        if (array_key_exists($cacheKey, self::$requestCache)) {
+            return self::$requestCache[$cacheKey];
+        }
+
+        if (Cache::has($cacheKey)) {
+            $cached = Cache::get($cacheKey);
+            if (is_array($cached) && isset($cached['success'])) {
+                $result = FirestoreResult::fromArray($cached);
+                self::$requestCache[$cacheKey] = $result;
+
+                return $result;
+            }
+            if ($cached instanceof FirestoreResult && $cached->isSuccess()) {
+                self::$requestCache[$cacheKey] = $cached;
+
+                return $cached;
+            }
+        }
+
+        return null;
+    }
+
+    private function putCached(string $cacheKey, FirestoreResult $result, int $seconds): void
+    {
+        self::$requestCache[$cacheKey] = $result;
+
+        if ($result->isSuccess()) {
+            Cache::put($cacheKey, $result->toArray(), now()->addSeconds($seconds));
+        }
+    }
+
     public function getById(string $uid, bool $fresh = false): FirestoreResult
     {
         $cacheKey = 'firestore:users:doc:'.$uid;
 
-        if (! $fresh && Cache::has($cacheKey)) {
-            $cached = Cache::get($cacheKey);
-            if ($cached instanceof FirestoreResult && $cached->isSuccess()) {
-                return $cached;
-            }
+        if (($cached = $this->getCached($cacheKey, $fresh)) !== null) {
+            return $cached;
         }
 
         try {
@@ -62,7 +105,7 @@ class FirestoreUserGateway
                 ['uid' => $uid, 'collection' => self::COLLECTION_NAME],
             );
 
-            Cache::put($cacheKey, $result, now()->addSeconds(self::CACHE_TTL_DOC));
+            $this->putCached($cacheKey, $result, self::CACHE_TTL_DOC);
 
             return $result;
         } catch (InvalidArgumentException $exception) {
@@ -95,11 +138,8 @@ class FirestoreUserGateway
     {
         $cacheKey = 'firestore:users:count_all';
 
-        if (! $fresh && Cache::has($cacheKey)) {
-            $cached = Cache::get($cacheKey);
-            if ($cached instanceof FirestoreResult && $cached->isSuccess()) {
-                return $cached;
-            }
+        if (($cached = $this->getCached($cacheKey, $fresh)) !== null) {
+            return $cached;
         }
 
         try {
@@ -122,7 +162,7 @@ class FirestoreUserGateway
                 'count' => $total,
             ]);
 
-            Cache::put($cacheKey, $result, now()->addSeconds(self::CACHE_TTL_COUNTS));
+            $this->putCached($cacheKey, $result, self::CACHE_TTL_COUNTS);
 
             return $result;
         } catch (RuntimeException|\Throwable $exception) {
@@ -145,11 +185,8 @@ class FirestoreUserGateway
     {
         $cacheKey = 'firestore:users:count_by_premium';
 
-        if (! $fresh && Cache::has($cacheKey)) {
-            $cached = Cache::get($cacheKey);
-            if ($cached instanceof FirestoreResult && $cached->isSuccess()) {
-                return $cached;
-            }
+        if (($cached = $this->getCached($cacheKey, $fresh)) !== null) {
+            return $cached;
         }
 
         try {
@@ -187,7 +224,7 @@ class FirestoreUserGateway
                 'free_count' => $freeCount,
             ]);
 
-            Cache::put($cacheKey, $result, now()->addSeconds(self::CACHE_TTL_COUNTS));
+            $this->putCached($cacheKey, $result, self::CACHE_TTL_COUNTS);
 
             return $result;
         } catch (RuntimeException|\Throwable $exception) {
@@ -210,11 +247,8 @@ class FirestoreUserGateway
     {
         $cacheKey = 'firestore:users:count_by_platform';
 
-        if (! $fresh && Cache::has($cacheKey)) {
-            $cached = Cache::get($cacheKey);
-            if ($cached instanceof FirestoreResult && $cached->isSuccess()) {
-                return $cached;
-            }
+        if (($cached = $this->getCached($cacheKey, $fresh)) !== null) {
+            return $cached;
         }
 
         try {
@@ -252,7 +286,7 @@ class FirestoreUserGateway
                 'ios_count' => $iosCount,
             ]);
 
-            Cache::put($cacheKey, $result, now()->addSeconds(self::CACHE_TTL_COUNTS));
+            $this->putCached($cacheKey, $result, self::CACHE_TTL_COUNTS);
 
             return $result;
         } catch (RuntimeException|\Throwable $exception) {
@@ -274,11 +308,8 @@ class FirestoreUserGateway
     {
         $cacheKey = 'firestore:users:count_by_cloud_provider';
 
-        if (! $fresh && Cache::has($cacheKey)) {
-            $cached = Cache::get($cacheKey);
-            if ($cached instanceof FirestoreResult && $cached->isSuccess()) {
-                return $cached;
-            }
+        if (($cached = $this->getCached($cacheKey, $fresh)) !== null) {
+            return $cached;
         }
 
         try {
@@ -312,7 +343,7 @@ class FirestoreUserGateway
                 'collection' => self::COLLECTION_NAME,
             ]);
 
-            Cache::put($cacheKey, $result, now()->addSeconds(self::CACHE_TTL_COUNTS));
+            $this->putCached($cacheKey, $result, self::CACHE_TTL_COUNTS);
 
             return $result;
         } catch (RuntimeException|\Throwable $exception) {
@@ -329,11 +360,8 @@ class FirestoreUserGateway
     {
         $cacheKey = 'firestore:users:ai_stats';
 
-        if (! $fresh && Cache::has($cacheKey)) {
-            $cached = Cache::get($cacheKey);
-            if ($cached instanceof FirestoreResult && $cached->isSuccess()) {
-                return $cached;
-            }
+        if (($cached = $this->getCached($cacheKey, $fresh)) !== null) {
+            return $cached;
         }
 
         try {
@@ -380,7 +408,7 @@ class FirestoreUserGateway
                 'collection' => self::COLLECTION_NAME,
             ]);
 
-            Cache::put($cacheKey, $result, now()->addSeconds(self::CACHE_TTL_COUNTS));
+            $this->putCached($cacheKey, $result, self::CACHE_TTL_COUNTS);
 
             return $result;
         } catch (RuntimeException|\Throwable $exception) {
@@ -407,11 +435,8 @@ class FirestoreUserGateway
             ? 'firestore:users:all:'.md5(json_encode($filters))
             : 'firestore:users:list:'.md5(json_encode($filters).':'.$limit.':'.$offset);
 
-        if (! $fresh && Cache::has($cacheKey)) {
-            $cached = Cache::get($cacheKey);
-            if ($cached instanceof FirestoreResult && $cached->isSuccess()) {
-                return $cached;
-            }
+        if (($cached = $this->getCached($cacheKey, $fresh)) !== null) {
+            return $cached;
         }
 
         try {
@@ -476,7 +501,7 @@ class FirestoreUserGateway
                 'collection' => self::COLLECTION_NAME,
             ]);
 
-            Cache::put($cacheKey, $result, now()->addSeconds(self::CACHE_TTL_LIST));
+            $this->putCached($cacheKey, $result, self::CACHE_TTL_LIST);
 
             return $result;
         } catch (InvalidArgumentException $exception) {
@@ -500,7 +525,7 @@ class FirestoreUserGateway
                 'error' => $exception->getMessage(),
             ]);
 
-            return FirestoreResult::failure('FIRESTORE_ERROR', 'Unable to list Firestore users at this time.', [
+            return FirestoreResult::failure('FIRESTORE_ERROR', 'Unable to list Firestore users at this time: '.$exception->getMessage(), [
                 'filters' => $filters,
                 'limit' => $limit,
                 'offset' => $offset,
@@ -510,11 +535,14 @@ class FirestoreUserGateway
 
     public function clearCache(): void
     {
+        self::$requestCache = [];
         Cache::forget('firestore:users:count_all');
         Cache::forget('firestore:users:count_by_premium');
         Cache::forget('firestore:users:count_by_platform');
         Cache::forget('firestore:users:count_by_cloud_provider');
         Cache::forget('firestore:users:ai_stats');
+        Cache::forget('firestore:users:filter_countries');
+        Cache::forget('firestore:users:filter_study_types');
         Cache::forget('firestore:users:all:'.md5(json_encode([])));
         Cache::forget('firestore:users:all:'.md5(json_encode(['isPremium' => true])));
         Cache::forget('firestore:users:all:'.md5(json_encode(['isPremium' => false])));

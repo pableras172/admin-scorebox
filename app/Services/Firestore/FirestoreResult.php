@@ -48,4 +48,26 @@ final class FirestoreResult
     {
         return $this->metadata;
     }
+
+    public function toArray(): array
+    {
+        return [
+            'success' => $this->success,
+            'data' => $this->data,
+            'error' => $this->error,
+            'message' => $this->message,
+            'metadata' => $this->metadata,
+        ];
+    }
+
+    public static function fromArray(array $payload): self
+    {
+        return new self(
+            (bool) ($payload['success'] ?? false),
+            $payload['data'] ?? null,
+            $payload['error'] ?? null,
+            $payload['message'] ?? null,
+            (array) ($payload['metadata'] ?? []),
+        );
+    }
 }

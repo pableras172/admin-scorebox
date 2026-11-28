@@ -14,13 +14,59 @@ class FirestoreMusiciansDirectoryGateway
 {
     private const COLLECTION_NAME = 'musicians_directory';
 
-    private const CACHE_TTL_LIST = 300; // 5 minutes
+    private const CACHE_TTL_LIST = 1800; // 30 minutes
 
-    private const CACHE_TTL_DOC = 300;
+    private const CACHE_TTL_DOC = 900; // 15 minutes
+
+    private static array $requestCache = [];
 
     public function __construct(
         private readonly FirestoreClientFactory $factory,
     ) {}
+
+    public static function flushRequestCache(): void
+    {
+        self::$requestCache = [];
+    }
+
+    private function getCached(string $cacheKey, bool $fresh): ?FirestoreResult
+    {
+        if ($fresh) {
+            unset(self::$requestCache[$cacheKey]);
+
+            return null;
+        }
+
+        if (array_key_exists($cacheKey, self::$requestCache)) {
+            return self::$requestCache[$cacheKey];
+        }
+
+        if (Cache::has($cacheKey)) {
+            $cached = Cache::get($cacheKey);
+            if (is_array($cached) && isset($cached['success'])) {
+                $result = FirestoreResult::fromArray($cached);
+                self::$requestCache[$cacheKey] = $result;
+
+                return $result;
+            }
+            if ($cached instanceof FirestoreResult && $cached->isSuccess()) {
+                self::$requestCache[$cacheKey] = $cached;
+
+                return $cached;
+            }
+        }
+
+        return null;
+    }
+
+    private function putCached(string $cacheKey, FirestoreResult $result, int $seconds): void
+    {
+        self::$requestCache[$cacheKey] = $result;
+
+        if ($result->isSuccess()) {
+            Cache::put($cacheKey, $result->toArray(), now()->addSeconds($seconds));
+        }
+    }
 
     /**
      * Retrieve all musician profiles from Firestore.
@@ -29,11 +75,8 @@ class FirestoreMusiciansDirectoryGateway
     {
         $cacheKey = 'firestore:musicians:all';
 
-        if (! $fresh && Cache::has($cacheKey)) {
-            $cached = Cache::get($cacheKey);
-            if ($cached instanceof FirestoreResult && $cached->isSuccess()) {
-                return $cached;
-            }
+        if (($cached = $this->getCached($cacheKey, $fresh)) !== null) {
+            return $cached;
         }
 
         try {
@@ -61,7 +104,7 @@ class FirestoreMusiciansDirectoryGateway
                 'collection' => self::COLLECTION_NAME,
             ]);
 
-            Cache::put($cacheKey, $result, now()->addSeconds(self::CACHE_TTL_LIST));
+            $this->putCached($cacheKey, $result, self::CACHE_TTL_LIST);
 
             return $result;
         } catch (Throwable $e) {
@@ -80,11 +123,8 @@ class FirestoreMusiciansDirectoryGateway
     {
         $cacheKey = 'firestore:musicians:doc:'.$userId;
 
-        if (! $fresh && Cache::has($cacheKey)) {
-            $cached = Cache::get($cacheKey);
-            if ($cached instanceof FirestoreResult && $cached->isSuccess()) {
-                return $cached;
-            }
+        if (($cached = $this->getCached($cacheKey, $fresh)) !== null) {
+            return $cached;
         }
 
         try {
@@ -105,7 +145,7 @@ class FirestoreMusiciansDirectoryGateway
                 'collection' => self::COLLECTION_NAME,
             ]);
 
-            Cache::put($cacheKey, $result, now()->addSeconds(self::CACHE_TTL_DOC));
+            $this->putCached($cacheKey, $result, self::CACHE_TTL_DOC);
 
             return $result;
         } catch (Throwable $e) {
@@ -171,6 +211,7 @@ class FirestoreMusiciansDirectoryGateway
 
     public function clearCache(): void
     {
+        self::$requestCache = [];
         Cache::forget('firestore:musicians:all');
     }
 
