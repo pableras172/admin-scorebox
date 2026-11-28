@@ -48,7 +48,7 @@ class PartnerForm
                             ->required()
                             ->maxLength(255)
                             ->live(onBlur: true)
-                            ->afterStateUpdated(function (string $operation, ?string $state, callable $set, ?string $get): void {
+                            ->afterStateUpdated(function (string $operation, ?string $state, callable $set, callable $get): void {
                                 if ($operation === 'create' && blank($get('partner_id')) && filled($state)) {
                                     $set('partner_id', Str::slug($state, '_'));
                                 }
