@@ -6,8 +6,8 @@ namespace App\Filament\Partner\Widgets;
 
 use App\Models\PartnerPromoCode;
 use App\Models\PartnerUser;
-use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ToggleColumn;
 use Filament\Tables\Table;
 use Filament\Widgets\TableWidget;
 use Illuminate\Database\Eloquent\Builder;
@@ -71,9 +71,8 @@ class PartnerPromoCodesWidget extends TableWidget
                     ->dateTime('d/m/Y')
                     ->placeholder('Permanente / Sin caducidad'),
 
-                IconColumn::make('is_active')
-                    ->label('Estado')
-                    ->boolean(),
+                ToggleColumn::make('is_active')
+                    ->label('Activo'),
             ])
             ->paginated(false);
     }

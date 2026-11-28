@@ -89,6 +89,44 @@ class PartnerForm
                     ])
                     ->columns(2),
 
+                Section::make('Datos de Contacto y Ubicación')
+                    ->description('Información de localización y vías de contacto del partner o academia.')
+                    ->schema([
+                        TextInput::make('phone')
+                            ->label('Teléfono de Contacto')
+                            ->tel()
+                            ->maxLength(50)
+                            ->placeholder('+34 600 000 000'),
+
+                        TextInput::make('website')
+                            ->label('Sitio Web')
+                            ->url()
+                            ->maxLength(255)
+                            ->placeholder('https://www.academia.com'),
+
+                        TextInput::make('address')
+                            ->label('Dirección / Sede')
+                            ->maxLength(255)
+                            ->placeholder('Calle Principal 12, 1º'),
+
+                        TextInput::make('city')
+                            ->label('Ciudad / Población')
+                            ->maxLength(100)
+                            ->placeholder('Madrid'),
+
+                        TextInput::make('postal_code')
+                            ->label('Código Postal')
+                            ->maxLength(20)
+                            ->placeholder('28001'),
+
+                        TextInput::make('country')
+                            ->label('País')
+                            ->maxLength(100)
+                            ->placeholder('España')
+                            ->default('España'),
+                    ])
+                    ->columns(2),
+
                 Section::make('Métricas y Liquidaciones (Sincronizadas con Firestore)')
                     ->description('Estadísticas automáticas calculadas a partir de canjes y ventas registradas.')
                     ->schema([

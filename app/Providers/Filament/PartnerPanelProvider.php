@@ -28,7 +28,7 @@ class PartnerPanelProvider extends PanelProvider
             ->authGuard('partner')
             ->login()
             ->passwordReset()
-            ->profile()
+            ->profile(\App\Filament\Partner\Pages\EditPartnerProfile::class)
             ->brandName('ScoreBox Partners')
             ->brandLogo(function () {
                 /** @var \App\Models\PartnerUser|null $user */
