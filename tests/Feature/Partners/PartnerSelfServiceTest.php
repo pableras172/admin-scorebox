@@ -141,4 +141,33 @@ class PartnerSelfServiceTest extends TestCase
         $this->assertSame('España', $fresh->country);
         $this->assertStringContainsString('storage/partners/logos/bilbao.png', (string) $fresh->logo_full_url);
     }
+
+    public function test_partner_dashboard_and_profile_routes_render_without_missing_route_error(): void
+    {
+        $partner = Partner::create([
+            'partner_id' => 'conservatorio_malaga',
+            'name' => 'Conservatorio de Málaga',
+            'contact_email' => 'malaga@test.es',
+            'commission_rate' => 0.20,
+            'is_active' => true,
+        ]);
+
+        $user = PartnerUser::create([
+            'partner_id' => $partner->partner_id,
+            'name' => 'Director Málaga',
+            'email' => 'malaga@test.es',
+            'password' => 'secret123',
+            'is_active' => true,
+        ]);
+
+        $response = $this->actingAs($user, 'partner')
+            ->get(route('filament.partner.pages.dashboard'));
+
+        $response->assertSuccessful();
+
+        $profileResponse = $this->actingAs($user, 'partner')
+            ->get(route('filament.partner.auth.profile'));
+
+        $profileResponse->assertSuccessful();
+    }
 }

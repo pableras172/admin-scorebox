@@ -24,7 +24,7 @@ class EditPartnerProfile extends EditProfile
 
     protected static ?string $slug = 'perfil';
 
-    protected static bool $isDiscovered = true;
+    protected static bool $isDiscovered = false;
 
     protected static ?int $navigationSort = 10;
 

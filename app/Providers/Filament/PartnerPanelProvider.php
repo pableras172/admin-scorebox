@@ -8,6 +8,7 @@ use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
+use Filament\Navigation\NavigationItem;
 use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
@@ -29,6 +30,13 @@ class PartnerPanelProvider extends PanelProvider
             ->login()
             ->passwordReset()
             ->profile(\App\Filament\Partner\Pages\EditPartnerProfile::class)
+            ->navigationItems([
+                NavigationItem::make('Perfil de la Entidad')
+                    ->url(fn (): string => route('filament.partner.auth.profile'))
+                    ->icon('heroicon-o-building-storefront')
+                    ->isActiveWhen(fn (): bool => request()->routeIs('filament.partner.auth.profile'))
+                    ->sort(10),
+            ])
             ->brandName('ScoreBox Partners')
             ->brandLogo(function () {
                 /** @var \App\Models\PartnerUser|null $user */
