@@ -169,5 +169,7 @@ class PartnerSelfServiceTest extends TestCase
             ->get(route('filament.partner.auth.profile'));
 
         $profileResponse->assertSuccessful();
+        $profileResponse->assertSee('Perfil de la Entidad');
+        $profileResponse->assertSee('Mis Códigos');
     }
 }

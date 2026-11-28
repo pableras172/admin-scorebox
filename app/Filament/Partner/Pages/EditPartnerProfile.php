@@ -11,6 +11,7 @@ use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
+use Filament\Support\Enums\Width;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Hash;
 
@@ -27,6 +28,19 @@ class EditPartnerProfile extends EditProfile
     protected static bool $isDiscovered = false;
 
     protected static ?int $navigationSort = 10;
+
+    protected Width|string|null $maxWidth = Width::SevenExtraLarge;
+
+    public static function isSimple(): bool
+    {
+        return false;
+    }
+
+    public function defaultForm(Schema $schema): Schema
+    {
+        return parent::defaultForm($schema)
+            ->inlineLabel(false);
+    }
 
     public function form(Schema $schema): Schema
     {

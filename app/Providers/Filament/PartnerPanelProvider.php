@@ -29,7 +29,7 @@ class PartnerPanelProvider extends PanelProvider
             ->authGuard('partner')
             ->login()
             ->passwordReset()
-            ->profile(\App\Filament\Partner\Pages\EditPartnerProfile::class)
+            ->profile(\App\Filament\Partner\Pages\EditPartnerProfile::class, isSimple: false)
             ->navigationItems([
                 NavigationItem::make('Perfil de la Entidad')
                     ->url(fn (): string => route('filament.partner.auth.profile'))
