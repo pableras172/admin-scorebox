@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Partner\Resources\PartnerPromoCodes\Tables;
 
 use App\Models\PartnerPromoCode;
+use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Tables\Columns\TextColumn;
@@ -73,6 +74,11 @@ class PartnerPromoCodesTable
                     ->falseLabel('Pausados'),
             ])
             ->actions([
+                Action::make('qr')
+                    ->label('Cartel / QR')
+                    ->icon('heroicon-o-qr-code')
+                    ->color('info')
+                    ->url(fn (PartnerPromoCode $record): string => route('filament.partner.pages.cartel-qr', ['selectedPromoCode' => $record->code])),
                 EditAction::make(),
                 DeleteAction::make(),
             ]);

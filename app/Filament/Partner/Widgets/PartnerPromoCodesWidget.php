@@ -6,6 +6,7 @@ namespace App\Filament\Partner\Widgets;
 
 use App\Models\PartnerPromoCode;
 use App\Models\PartnerUser;
+use Filament\Actions\Action;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ToggleColumn;
 use Filament\Tables\Table;
@@ -73,6 +74,13 @@ class PartnerPromoCodesWidget extends TableWidget
 
                 ToggleColumn::make('is_active')
                     ->label('Activo'),
+            ])
+            ->actions([
+                Action::make('qr')
+                    ->label('Cartel / QR')
+                    ->icon('heroicon-o-qr-code')
+                    ->color('info')
+                    ->url(fn (PartnerPromoCode $record): string => route('filament.partner.pages.cartel-qr', ['selectedPromoCode' => $record->code])),
             ])
             ->paginated(false);
     }

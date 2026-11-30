@@ -20,6 +20,7 @@ class Partner extends Model
         'contact_email',
         'phone',
         'website',
+        'instagram',
         'address',
         'city',
         'postal_code',

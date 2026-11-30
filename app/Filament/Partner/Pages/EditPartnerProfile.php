@@ -80,6 +80,13 @@ class EditPartnerProfile extends EditProfile
                             ->url()
                             ->placeholder('https://www.tuweb.com')
                             ->maxLength(255),
+
+                        TextInput::make('instagram')
+                            ->label('Perfil de Instagram')
+                            ->prefix('@')
+                            ->placeholder('tu_tienda')
+                            ->maxLength(100)
+                            ->helperText('Opcional. Aparecerá en tus carteles y gráficos para redes sociales.'),
                     ])
                     ->columns(2),
 
@@ -152,6 +159,7 @@ class EditPartnerProfile extends EditProfile
             $data['logo_url'] = $partner->logo_url;
             $data['phone'] = $partner->phone;
             $data['website'] = $partner->website;
+            $data['instagram'] = $partner->instagram;
             $data['address'] = $partner->address;
             $data['city'] = $partner->city;
             $data['postal_code'] = $partner->postal_code;
@@ -183,6 +191,7 @@ class EditPartnerProfile extends EditProfile
                 'contact_email' => $data['email'] ?? $partner->contact_email,
                 'phone' => $data['phone'] ?? null,
                 'website' => $data['website'] ?? null,
+                'instagram' => $data['instagram'] ?? null,
                 'address' => $data['address'] ?? null,
                 'city' => $data['city'] ?? null,
                 'postal_code' => $data['postal_code'] ?? null,
