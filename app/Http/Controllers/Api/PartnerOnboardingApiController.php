@@ -5,15 +5,18 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Mail\PartnerWelcomeMail;
+use App\Mail\NewPartnerRegisteredAdminMail;
+use App\Mail\PartnerEmailVerificationMail;
 use App\Models\Partner;
 use App\Models\PartnerPromoCode;
 use App\Models\PartnerUser;
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 
 class PartnerOnboardingApiController extends Controller
@@ -75,7 +78,7 @@ class PartnerOnboardingApiController extends Controller
                 'city' => isset($validated['city']) ? trim($validated['city']) : null,
                 'country' => isset($validated['country']) ? trim($validated['country']) : 'España',
                 'commission_rate' => 0.2500,
-                'is_active' => true,
+                'is_active' => false,
                 'notes' => 'Alta online desde scorebox.pro. Tipo: ' . ($validated['partner_type'] ?? 'No especificado'),
             ]);
 
@@ -86,7 +89,7 @@ class PartnerOnboardingApiController extends Controller
                 'trial_days' => 90,
                 'max_uses' => 500,
                 'current_uses' => 0,
-                'is_active' => true,
+                'is_active' => false,
             ]);
 
             $partnerUser = PartnerUser::create([
@@ -94,23 +97,49 @@ class PartnerOnboardingApiController extends Controller
                 'name' => trim($validated['contact_person']),
                 'email' => $email,
                 'password' => $plainPassword,
-                'is_active' => true,
+                'is_active' => false,
             ]);
 
             DB::commit();
 
-            // Enviar email con credenciales
+            // Generar URL firmada temporal de validación de correo (7 días de validez)
+            $verificationUrl = URL::temporarySignedRoute(
+                'partner.verify-email',
+                now()->addDays(7),
+                [
+                    'id' => $partnerUser->id,
+                    'hash' => sha1($partnerUser->email),
+                ]
+            );
+
+            // 1. Enviar email de notificación a los administradores de la plataforma
+            try {
+                $adminEmails = User::pluck('email')->filter()->values()->all();
+                if (empty($adminEmails)) {
+                    $fallback = env('ADMIN_NOTIFICATION_EMAIL', config('mail.from.address', 'admin@scorebox.pro'));
+                    $adminEmails = [$fallback];
+                }
+
+                Mail::to($adminEmails)->send(
+                    new NewPartnerRegisteredAdminMail($partner, $partnerUser, $promoCode, $verificationUrl)
+                );
+            } catch (\Throwable $adminMailError) {
+                Log::warning('No se pudo enviar el correo de notificación al administrador: ' . $adminMailError->getMessage());
+            }
+
+            // 2. Enviar email de validación de correo al nuevo partner
             try {
                 Mail::to($partnerUser->email)->send(
-                    new PartnerWelcomeMail($partner, $partnerUser, $promoCode, $plainPassword, $loginUrl)
+                    new PartnerEmailVerificationMail($partner, $partnerUser, $promoCode, $plainPassword, $verificationUrl, $loginUrl)
                 );
-            } catch (\Throwable $mailError) {
-                Log::warning('No se pudo enviar el correo de bienvenida al partner: ' . $mailError->getMessage());
+            } catch (\Throwable $partnerMailError) {
+                Log::warning('No se pudo enviar el correo de validación al partner: ' . $partnerMailError->getMessage());
             }
 
             return response()->json([
                 'success' => true,
-                'message' => 'Partner registrado correctamente. Se ha enviado un email con las credenciales.',
+                'message' => 'Partner registrado correctamente. Hemos enviado un correo a tu buzón para validar tu dirección y activar tu cuenta.',
+                'requires_verification' => true,
                 'partner' => [
                     'partner_id' => $partner->partner_id,
                     'name' => $partner->name,
