@@ -6,188 +6,208 @@
         partnerLogo: '{{ $partner?->logo_full_url ?? '' }}',
         partnerWeb: '{{ addslashes($partner?->website ?? '') }}',
         partnerInstagram: '{{ addslashes($partner?->instagram ?? '') }}'
-    })" x-init="init()" class="space-y-6">
+    })" x-init="init()" class="qr-page-container">
 
-        {{-- Barra de Herramientas y Controles (No imprimible) --}}
-        <div class="print:hidden bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-5 shadow-sm space-y-4">
-            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div>
-                    <h2 class="text-lg font-bold text-gray-900 dark:text-white flex items-center gap-2">
-                        <x-filament::icon icon="heroicon-o-sparkles" class="w-5 h-5 text-primary-600" />
-                        Materiales de Difusión y Código QR
-                    </h2>
-                    <p class="text-sm text-gray-500 dark:text-gray-400">
-                        Genera y descarga carteles listos para imprimir en tu mostrador o diseños para compartir en tus redes sociales.
-                    </p>
-                </div>
+        {{-- Barra de Herramientas y Controles con componentes nativos de Filament --}}
+        <div class="no-print" style="margin-bottom: 1.5rem;">
+            <x-filament::section
+                icon="heroicon-o-sparkles"
+                icon-color="primary"
+            >
+                <x-slot name="heading">
+                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; width: 100%;">
+                        <div>
+                            <span style="font-weight: 700; font-size: 1.1rem;">Materiales de Difusión y Código QR</span>
+                            <p style="font-size: 0.85rem; color: #6b7280; font-weight: normal; margin-top: 0.2rem;">
+                                Genera carteles listos para imprimir en tu mostrador o diseños para compartir en tus redes sociales.
+                            </p>
+                        </div>
 
-                {{-- Selector de Código si tiene más de 1 --}}
-                @if($promoCodes->count() > 1)
-                    <div class="flex items-center gap-2">
-                        <label class="text-sm font-medium text-gray-700 dark:text-gray-300">Código a difundir:</label>
-                        <select wire:model.live="selectedPromoCode" class="text-sm border-gray-300 dark:border-gray-700 dark:bg-gray-800 rounded-lg shadow-sm font-mono font-bold text-primary-600 focus:ring-primary-500 focus:border-primary-500">
-                            @foreach($promoCodes as $code)
-                                <option value="{{ $code->code }}">{{ $code->code }} ({{ $code->is_active ? 'Activo' : 'Inactivo' }})</option>
-                            @endforeach
-                        </select>
+                        {{-- Selector de Código si tiene más de 1 --}}
+                        @if($promoCodes->count() > 1)
+                            <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                <label style="font-size: 0.85rem; font-weight: 600; color: #374151;">Código a difundir:</label>
+                                <select wire:model.live="selectedPromoCode" style="font-size: 0.85rem; font-family: monospace; font-weight: bold; border-radius: 0.5rem; border: 1px solid #d1d5db; padding: 0.35rem 0.75rem; color: #0288D1;">
+                                    @foreach($promoCodes as $code)
+                                        <option value="{{ $code->code }}">{{ $code->code }} ({{ $code->is_active ? 'Activo' : 'Inactivo' }})</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                        @endif
                     </div>
-                @endif
-            </div>
+                </x-slot>
 
-            <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-gray-100 dark:border-gray-800">
-                {{-- Selector de Formato / Pestañas --}}
-                <div class="inline-flex p-1 bg-gray-100 dark:bg-gray-800 rounded-lg text-sm font-medium">
-                    <button type="button" @click="activeTab = 'poster'" :class="activeTab === 'poster' ? 'bg-white dark:bg-gray-700 text-primary-600 dark:text-primary-400 shadow-sm' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900'" class="px-3.5 py-1.5 rounded-md transition-all flex items-center gap-1.5">
-                        <x-filament::icon icon="heroicon-o-document" class="w-4 h-4" />
-                        <span>Cartel Mostrador (A4 / A5)</span>
-                    </button>
-                    <button type="button" @click="activeTab = 'social_story'" :class="activeTab === 'social_story' ? 'bg-white dark:bg-gray-700 text-primary-600 dark:text-primary-400 shadow-sm' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900'" class="px-3.5 py-1.5 rounded-md transition-all flex items-center gap-1.5">
-                        <x-filament::icon icon="heroicon-o-device-phone-mobile" class="w-4 h-4" />
-                        <span>Story / Estado (9:16)</span>
-                    </button>
-                    <button type="button" @click="activeTab = 'social_square'" :class="activeTab === 'social_square' ? 'bg-white dark:bg-gray-700 text-primary-600 dark:text-primary-400 shadow-sm' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900'" class="px-3.5 py-1.5 rounded-md transition-all flex items-center gap-1.5">
-                        <x-filament::icon icon="heroicon-o-square-2-stack" class="w-4 h-4" />
-                        <span>Post Cuadrado (1:1)</span>
-                    </button>
+                <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; padding-top: 0.75rem; border-top: 1px solid rgba(156, 163, 175, 0.2);">
+                    {{-- Pestañas de Formato --}}
+                    <div style="display: inline-flex; background: #f3f4f6; padding: 4px; border-radius: 10px; gap: 4px;">
+                        <button type="button" @click="activeTab = 'poster'" :class="activeTab === 'poster' ? 'tab-btn active' : 'tab-btn'" class="tab-btn">
+                            <x-filament::icon icon="heroicon-m-document-text" style="width: 16px; height: 16px; display: inline-block; vertical-align: middle; margin-right: 4px;" />
+                            Cartel Mostrador (A4 / A5)
+                        </button>
+                        <button type="button" @click="activeTab = 'social_story'" :class="activeTab === 'social_story' ? 'tab-btn active' : 'tab-btn'" class="tab-btn">
+                            <x-filament::icon icon="heroicon-m-device-phone-mobile" style="width: 16px; height: 16px; display: inline-block; vertical-align: middle; margin-right: 4px;" />
+                            Story / Estado (9:16)
+                        </button>
+                        <button type="button" @click="activeTab = 'social_square'" :class="activeTab === 'social_square' ? 'tab-btn active' : 'tab-btn'" class="tab-btn">
+                            <x-filament::icon icon="heroicon-m-square-2-stack" style="width: 16px; height: 16px; display: inline-block; vertical-align: middle; margin-right: 4px;" />
+                            Post Cuadrado (1:1)
+                        </button>
+                    </div>
+
+                    {{-- Botones de Acción --}}
+                    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem;">
+                        <x-filament::button
+                            type="button"
+                            color="gray"
+                            size="sm"
+                            icon="heroicon-m-link"
+                            @click="copyLink()"
+                        >
+                            <span x-text="copiedLink ? '¡Enlace Copiado!' : 'Copiar Enlace'"></span>
+                        </x-filament::button>
+
+                        <x-filament::button
+                            type="button"
+                            color="gray"
+                            size="sm"
+                            icon="heroicon-m-arrow-down-tray"
+                            @click="downloadQrOnly()"
+                        >
+                            Descargar Solo QR
+                        </x-filament::button>
+
+                        <div x-show="activeTab === 'poster'" style="display: inline-block;">
+                            <x-filament::button
+                                type="button"
+                                color="primary"
+                                size="sm"
+                                icon="heroicon-m-printer"
+                                @click="printPoster()"
+                            >
+                                Imprimir Cartel (A4)
+                            </x-filament::button>
+                        </div>
+
+                        <div x-show="activeTab !== 'poster'" style="display: inline-block;">
+                            <x-filament::button
+                                type="button"
+                                color="primary"
+                                size="sm"
+                                icon="heroicon-m-photo"
+                                @click="downloadSocialCard()"
+                            >
+                                Descargar Imagen PNG
+                            </x-filament::button>
+                        </div>
+                    </div>
                 </div>
-
-                {{-- Botones de Acción --}}
-                <div class="flex flex-wrap items-center gap-2">
-                    <button type="button" @click="copyLink()" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 shadow-sm">
-                        <x-filament::icon icon="heroicon-o-link" class="w-4 h-4" />
-                        <span x-text="copiedLink ? '¡Enlace Copiado!' : 'Copiar Enlace Smart'"></span>
-                    </button>
-
-                    <button type="button" @click="downloadQrOnly()" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 shadow-sm">
-                        <x-filament::icon icon="heroicon-o-arrow-down-tray" class="w-4 h-4" />
-                        <span>Descargar Solo QR (PNG)</span>
-                    </button>
-
-                    <button type="button" x-show="activeTab === 'poster'" @click="printPoster()" class="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold rounded-lg bg-primary-600 hover:bg-primary-700 text-white shadow-sm transition">
-                        <x-filament::icon icon="heroicon-o-printer" class="w-4 h-4" />
-                        <span>Imprimir Cartel</span>
-                    </button>
-
-                    <button type="button" x-show="activeTab !== 'poster'" @click="downloadSocialCard()" class="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold rounded-lg bg-primary-600 hover:bg-primary-700 text-white shadow-sm transition">
-                        <x-filament::icon icon="heroicon-o-arrow-down-tray" class="w-4 h-4" />
-                        <span>Descargar Imagen</span>
-                    </button>
-                </div>
-            </div>
+            </x-filament::section>
         </div>
 
         {{-- VISTA 1: CARTEL IMPRIMIBLE (A4 / A5) --}}
-        <div x-show="activeTab === 'poster'" class="flex justify-center">
-            <div id="printable-poster" class="w-full max-w-[700px] bg-white text-gray-900 border border-gray-200 shadow-xl rounded-2xl p-8 sm:p-12 relative overflow-hidden flex flex-col justify-between" style="min-height: 960px;">
+        <div x-show="activeTab === 'poster'" class="preview-stage">
+            <div id="printable-poster" class="poster-card">
                 
-                {{-- Decoración sutil de fondo --}}
-                <div class="absolute -top-24 -right-24 w-72 h-72 bg-sky-50 rounded-full blur-2xl pointer-events-none"></div>
-                <div class="absolute -bottom-24 -left-24 w-72 h-72 bg-sky-50 rounded-full blur-2xl pointer-events-none"></div>
-
                 {{-- Header Co-Branding --}}
-                <div class="relative z-10 flex items-center justify-between border-b-2 border-gray-100 pb-6 mb-8">
+                <div class="poster-header">
                     {{-- Logo o Nombre de la Entidad --}}
-                    <div class="flex items-center gap-3">
+                    <div style="flex: 1; text-align: left;">
                         @if($partner?->logo_full_url)
-                            <img src="{{ $partner->logo_full_url }}" alt="{{ $partner->name }}" class="h-14 max-w-[180px] object-contain">
+                            <img src="{{ $partner->logo_full_url }}" alt="{{ $partner->name }}" style="max-height: 52px; max-width: 180px; object-fit: contain;">
                         @else
-                            <div class="px-4 py-2 bg-gray-100 rounded-xl border border-gray-200">
-                                <span class="text-xl font-black text-gray-800 tracking-tight">{{ $partner?->name ?? 'ScoreBox Partner' }}</span>
+                            <div style="display: inline-block; background: #f1f5f9; border: 1px solid #cbd5e1; padding: 6px 14px; border-radius: 8px;">
+                                <span style="font-weight: 800; font-size: 1.15rem; color: #1e293b;">{{ $partner?->name ?? 'ScoreBox Partner' }}</span>
                             </div>
                         @endif
                     </div>
 
-                    <div class="text-gray-300 font-bold text-xl px-2">✕</div>
+                    <div style="font-size: 1.25rem; font-weight: 700; color: #cbd5e1; padding: 0 15px;">✕</div>
 
                     {{-- Logo ScoreBox --}}
-                    <div class="flex items-center gap-2.5">
-                        <img src="{{ asset('images/logo.png') }}" alt="ScoreBox Logo" class="w-10 h-10 rounded-xl shadow-sm">
-                        <div class="text-right">
-                            <div class="text-xl font-extrabold text-sky-700 leading-tight">ScoreBox</div>
-                            <div class="text-[11px] font-bold text-gray-400 uppercase tracking-widest">Atril Digital</div>
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <img src="{{ asset('images/logo.png') }}" alt="ScoreBox Logo" style="width: 42px; height: 42px; border-radius: 10px; box-shadow: 0 2px 4px rgba(0,0,0,0.06);">
+                        <div style="text-align: right;">
+                            <div style="font-weight: 900; font-size: 1.25rem; color: #0288D1; line-height: 1;">ScoreBox</div>
+                            <div style="font-size: 10px; font-weight: 800; color: #94a3b8; text-transform: uppercase; letter-spacing: 1px; margin-top: 2px;">Atril Digital</div>
                         </div>
                     </div>
                 </div>
 
                 {{-- Titular y Mensaje de Regalo --}}
-                <div class="relative z-10 text-center mb-8">
-                    <span class="inline-block bg-sky-100 text-sky-800 text-xs font-black px-3.5 py-1.5 rounded-full uppercase tracking-wider mb-3">
+                <div class="poster-body-top">
+                    <div class="poster-badge">
                         🎁 Invitación de Cortesía Exclusiva
-                    </span>
-                    <h1 class="text-3xl sm:text-4xl font-extrabold text-gray-900 leading-tight tracking-tight mb-3">
+                    </div>
+                    <h1 class="poster-title">
                         ¡Tu atril digital profesional de regalo!
                     </h1>
-                    <p class="text-base sm:text-lg text-gray-600 max-w-xl mx-auto leading-relaxed">
-                        Por cortesía de <strong class="text-gray-800">{{ $partner?->name ?? 'nuestra entidad' }}</strong>, digitaliza, organiza y lleva todas tus partituras en tu tablet o smartphone.
+                    <p class="poster-subtitle">
+                        Por cortesía de <strong style="color: #0f172a;">{{ $partner?->name ?? 'nuestra entidad' }}</strong>, digitaliza, organiza y lee todas tus partituras en tu tablet o smartphone.
                     </p>
                 </div>
 
                 {{-- Bloque Central: Código QR + Cupón Promocional --}}
-                <div class="relative z-10 bg-gradient-to-b from-sky-50 to-white border-2 border-sky-200 rounded-2xl p-6 sm:p-8 text-center shadow-sm mb-8">
-                    
+                <div class="poster-qr-section">
                     {{-- Contenedor del QR --}}
-                    <div class="flex flex-col items-center justify-center mb-6">
-                        <div class="bg-white p-4 rounded-2xl border-2 border-gray-200 shadow-md inline-block">
-                            <div id="posterQrCodeContainer" class="w-[200px] h-[200px] flex items-center justify-center"></div>
+                    <div style="display: flex; flex-direction: column; align-items: center; justify-content: center;">
+                        <div class="qr-canvas-box">
+                            <div id="posterQrCodeContainer" style="width: 190px; height: 190px; display: flex; align-items: center; justify-content: center;"></div>
                         </div>
-                        <p class="text-xs font-bold text-sky-800 mt-3 flex items-center gap-1.5">
-                            <svg class="w-4 h-4 text-sky-600 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"></path></svg>
-                            Apunta con la cámara de tu móvil para canjear tu código
+                        <p style="font-size: 0.8rem; font-weight: 700; color: #0369a1; margin-top: 10px;">
+                            📷 Apunta con la cámara de tu móvil para canjear tu regalo
                         </p>
                     </div>
 
                     {{-- Caja del Cupón Promocional --}}
-                    <div class="bg-white border-2 border-dashed border-sky-400 rounded-xl p-4 max-w-md mx-auto shadow-sm">
-                        <span class="text-[11px] font-bold text-gray-500 uppercase tracking-widest block mb-1">Tu Código Promocional:</span>
-                        <span class="text-3xl sm:text-4xl font-mono font-black text-sky-700 tracking-wider block selection:bg-sky-200">{{ $selectedCode }}</span>
+                    <div class="coupon-ticket-box">
+                        <span style="display: block; font-size: 10px; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 4px;">
+                            Tu Código Promocional:
+                        </span>
+                        <span class="coupon-code-text">{{ $selectedCode }}</span>
                     </div>
 
-                    <div class="text-xs text-gray-400 mt-2 font-mono">
+                    <div style="font-size: 12px; color: #94a3b8; margin-top: 8px; font-family: monospace;">
                         scorebox.pro/r/{{ $selectedCode }}
                     </div>
                 </div>
 
                 {{-- Instrucciones en 3 Pasos --}}
-                <div class="relative z-10 grid grid-cols-3 gap-4 text-center border-t border-gray-100 pt-6 mb-8">
-                    <div class="p-2">
-                        <div class="w-7 h-7 rounded-full bg-sky-100 text-sky-700 font-black text-xs flex items-center justify-center mx-auto mb-2">1</div>
-                        <h4 class="font-bold text-xs text-gray-800 mb-0.5">Escanea el QR</h4>
-                        <p class="text-[11px] text-gray-500">O entra en el enlace indicado</p>
+                <div class="poster-steps-grid">
+                    <div class="poster-step-item">
+                        <div class="poster-step-num">1</div>
+                        <h4 style="font-size: 0.85rem; font-weight: 800; margin-bottom: 2px; color: #0f172a;">Escanea el QR</h4>
+                        <p style="font-size: 0.75rem; color: #64748b; line-height: 1.3;">O accede a scorebox.pro/r/{{ $selectedCode }}</p>
                     </div>
-                    <div class="p-2">
-                        <div class="w-7 h-7 rounded-full bg-sky-100 text-sky-700 font-black text-xs flex items-center justify-center mx-auto mb-2">2</div>
-                        <h4 class="font-bold text-xs text-gray-800 mb-0.5">Descarga gratis</h4>
-                        <p class="text-[11px] text-gray-500">Disponible en iOS y Android</p>
+                    <div class="poster-step-item">
+                        <div class="poster-step-num">2</div>
+                        <h4 style="font-size: 0.85rem; font-weight: 800; margin-bottom: 2px; color: #0f172a;">Descarga gratis</h4>
+                        <p style="font-size: 0.75rem; color: #64748b; line-height: 1.3;">Disponible en iPad, tablets y móviles</p>
                     </div>
-                    <div class="p-2">
-                        <div class="w-7 h-7 rounded-full bg-sky-100 text-sky-700 font-black text-xs flex items-center justify-center mx-auto mb-2">3</div>
-                        <h4 class="font-bold text-xs text-gray-800 mb-0.5">Pega el código</h4>
-                        <p class="text-[11px] text-gray-500">En Ajustes > Canjear código</p>
+                    <div class="poster-step-item">
+                        <div class="poster-step-num">3</div>
+                        <h4 style="font-size: 0.85rem; font-weight: 800; margin-bottom: 2px; color: #0f172a;">Canjea en Ajustes</h4>
+                        <p style="font-size: 0.75rem; color: #64748b; line-height: 1.3;">Introduce tu código para activar</p>
                     </div>
                 </div>
 
                 {{-- Footer del Cartel con Redes y Tienda --}}
-                <div class="relative z-10 border-t-2 border-gray-100 pt-5 flex flex-col sm:flex-row items-center justify-between text-xs text-gray-600 gap-3">
-                    <div class="flex items-center gap-4 flex-wrap justify-center sm:justify-start">
+                <div class="poster-footer">
+                    <div style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap;">
                         @if($partner?->website)
-                            <div class="flex items-center gap-1 font-medium text-gray-700">
-                                <svg class="w-3.5 h-3.5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9"></path></svg>
-                                <span>{{ preg_replace('#^https?://#', '', rtrim($partner->website, '/')) }}</span>
+                            <div style="display: flex; align-items: center; gap: 4px; font-weight: 600; color: #334155;">
+                                <span>🌐 {{ preg_replace('#^https?://#', '', rtrim($partner->website, '/')) }}</span>
                             </div>
                         @endif
 
                         @if($partner?->instagram)
-                            <div class="flex items-center gap-1 font-medium text-pink-600">
-                                <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>
-                                <span>{{ str_starts_with($partner->instagram, '@') ? $partner->instagram : '@' . $partner->instagram }}</span>
+                            <div style="display: flex; align-items: center; gap: 4px; font-weight: 600; color: #db2777;">
+                                <span>📸 {{ str_starts_with($partner->instagram, '@') ? $partner->instagram : '@' . $partner->instagram }}</span>
                             </div>
                         @endif
                     </div>
 
-                    <div class="flex items-center gap-3 text-gray-400 font-medium">
-                        <span class="flex items-center gap-1 text-sky-700 font-semibold">
-                            @scorebox_partituras
-                        </span>
+                    <div style="display: flex; align-items: center; gap: 8px; font-weight: 600; color: #64748b;">
+                        <span style="color: #0288D1; font-weight: 700;">@scorebox_partituras</span>
                         <span>·</span>
                         <span>scorebox.pro</span>
                     </div>
@@ -197,113 +217,108 @@
         </div>
 
         {{-- VISTA 2: STORY / ESTADO 9:16 --}}
-        <div x-show="activeTab === 'social_story'" class="flex justify-center">
-            <div id="social-story-card" class="w-[360px] h-[640px] bg-gradient-to-b from-[#0f172a] via-[#0288D1] to-[#0c4a6e] text-white rounded-3xl p-6 shadow-2xl relative flex flex-col justify-between overflow-hidden">
-                {{-- Efecto luz --}}
-                <div class="absolute -top-16 -right-16 w-48 h-48 bg-sky-400 opacity-20 rounded-full blur-xl"></div>
-                <div class="absolute -bottom-16 -left-16 w-48 h-48 bg-white opacity-10 rounded-full blur-xl"></div>
-
+        <div x-show="activeTab === 'social_story'" class="preview-stage">
+            <div id="social-story-card" class="story-card">
                 {{-- Header --}}
-                <div class="relative z-10 flex items-center justify-between">
-                    <div class="flex items-center gap-2">
+                <div style="display: flex; align-items: center; justify-content: space-between;">
+                    <div>
                         @if($partner?->logo_full_url)
-                            <img src="{{ $partner->logo_full_url }}" class="h-8 max-w-[100px] object-contain bg-white/90 rounded-md p-1">
+                            <img src="{{ $partner->logo_full_url }}" style="height: 34px; max-width: 120px; object-fit: contain; background: rgba(255,255,255,0.9); border-radius: 6px; padding: 3px 6px;">
                         @else
-                            <span class="font-extrabold text-xs text-white uppercase tracking-wider bg-white/20 px-2 py-1 rounded">{{ $partner?->name ?? 'ScoreBox' }}</span>
+                            <span style="font-weight: 800; font-size: 12px; color: #ffffff; text-transform: uppercase; background: rgba(255,255,255,0.2); padding: 4px 8px; border-radius: 6px;">{{ $partner?->name ?? 'ScoreBox' }}</span>
                         @endif
                     </div>
-                    <div class="flex items-center gap-1 text-xs font-bold text-sky-200">
-                        <img src="{{ asset('images/logo.png') }}" class="w-6 h-6 rounded">
+                    <div style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: #bae6fd;">
+                        <img src="{{ asset('images/logo.png') }}" style="width: 24px; height: 24px; border-radius: 6px;">
                         <span>ScoreBox</span>
                     </div>
                 </div>
 
-                {{-- Centro: Titular + QR + Cupón --}}
-                <div class="relative z-10 text-center my-auto">
-                    <span class="bg-amber-400 text-gray-900 text-[10px] font-black px-2.5 py-1 rounded-full uppercase tracking-wider inline-block mb-3">
+                {{-- Centro --}}
+                <div style="text-align: center; margin: auto 0;">
+                    <div style="display: inline-block; background: #fbbf24; color: #0f172a; font-size: 10px; font-weight: 900; padding: 4px 10px; border-radius: 999px; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px;">
                         🎁 Regalo Exclusivo
-                    </span>
-                    <h2 class="text-xl font-black leading-tight mb-2">¡Tu atril digital para tablet y móvil!</h2>
-                    <p class="text-xs text-sky-100 max-w-[260px] mx-auto mb-4">
+                    </div>
+                    <h2 style="font-size: 1.35rem; font-weight: 900; line-height: 1.2; margin-bottom: 8px; color: #ffffff;">
+                        ¡Tu atril digital para tablet y móvil!
+                    </h2>
+                    <p style="font-size: 12px; color: #e0f2fe; max-width: 260px; margin: 0 auto 16px;">
                         Escanea el código y canjea tu acceso de cortesía
                     </p>
 
                     {{-- QR --}}
-                    <div class="bg-white p-3 rounded-2xl shadow-lg inline-block mb-4">
-                        <div id="storyQrContainer" class="w-[140px] h-[140px] flex items-center justify-center"></div>
+                    <div style="background: #ffffff; padding: 12px; border-radius: 16px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); display: inline-block; margin-bottom: 16px;">
+                        <div id="storyQrContainer" style="width: 140px; height: 140px; display: flex; align-items: center; justify-content: center;"></div>
                     </div>
 
                     {{-- Código --}}
-                    <div class="bg-white/10 backdrop-blur-md border border-white/30 rounded-xl p-2.5 max-w-[240px] mx-auto">
-                        <div class="text-[10px] uppercase font-bold text-sky-200">Código promocional</div>
-                        <div class="text-xl font-mono font-black text-amber-300 tracking-wider">{{ $selectedCode }}</div>
+                    <div style="background: rgba(255, 255, 255, 0.12); backdrop-filter: blur(8px); border: 1px solid rgba(255, 255, 255, 0.3); border-radius: 12px; padding: 10px; max-width: 240px; margin: 0 auto;">
+                        <div style="font-size: 10px; text-transform: uppercase; font-weight: 700; color: #bae6fd;">Código promocional</div>
+                        <div style="font-size: 1.35rem; font-family: monospace; font-weight: 900; color: #fde047; letter-spacing: 1.5px;">{{ $selectedCode }}</div>
                     </div>
                 </div>
 
                 {{-- Footer --}}
-                <div class="relative z-10 text-center border-t border-white/20 pt-3 text-[11px] text-sky-200 space-y-1">
-                    <div class="font-semibold">Disponible en App Store y Google Play</div>
-                    <div class="opacity-80">scorebox.pro · @scorebox_partituras</div>
+                <div style="text-align: center; border-top: 1px solid rgba(255,255,255,0.2); padding-top: 12px; font-size: 11px; color: #bae6fd;">
+                    <div style="font-weight: 700; margin-bottom: 2px;">Disponible en App Store y Google Play</div>
+                    <div style="opacity: 0.85;">scorebox.pro · @scorebox_partituras</div>
                 </div>
             </div>
         </div>
 
         {{-- VISTA 3: POST CUADRADO 1:1 --}}
-        <div x-show="activeTab === 'social_square'" class="flex justify-center">
-            <div id="social-square-card" class="w-[480px] h-[480px] bg-gradient-to-br from-[#0f172a] via-[#0369a1] to-[#0288D1] text-white rounded-3xl p-7 shadow-2xl relative flex flex-col justify-between overflow-hidden">
-                <div class="absolute -top-16 -left-16 w-48 h-48 bg-sky-300 opacity-20 rounded-full blur-xl"></div>
-                <div class="absolute -bottom-16 -right-16 w-48 h-48 bg-amber-400 opacity-15 rounded-full blur-xl"></div>
-
+        <div x-show="activeTab === 'social_square'" class="preview-stage">
+            <div id="social-square-card" class="square-card">
                 {{-- Header --}}
-                <div class="relative z-10 flex items-center justify-between">
-                    <div class="flex items-center gap-2">
+                <div style="display: flex; align-items: center; justify-content: space-between;">
+                    <div>
                         @if($partner?->logo_full_url)
-                            <img src="{{ $partner->logo_full_url }}" class="h-9 max-w-[120px] object-contain bg-white/90 rounded-md p-1">
+                            <img src="{{ $partner->logo_full_url }}" style="height: 36px; max-width: 130px; object-fit: contain; background: rgba(255,255,255,0.9); border-radius: 6px; padding: 3px 6px;">
                         @else
-                            <span class="font-black text-sm text-white uppercase tracking-wider bg-white/20 px-2.5 py-1 rounded">{{ $partner?->name ?? 'ScoreBox' }}</span>
+                            <span style="font-weight: 800; font-size: 12px; color: #ffffff; text-transform: uppercase; background: rgba(255,255,255,0.2); padding: 4px 8px; border-radius: 6px;">{{ $partner?->name ?? 'ScoreBox' }}</span>
                         @endif
                     </div>
-                    <div class="flex items-center gap-1.5 text-xs font-bold text-sky-200">
-                        <img src="{{ asset('images/logo.png') }}" class="w-7 h-7 rounded">
+                    <div style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: #bae6fd;">
+                        <img src="{{ asset('images/logo.png') }}" style="width: 26px; height: 26px; border-radius: 6px;">
                         <span>ScoreBox Partituras</span>
                     </div>
                 </div>
 
-                {{-- Cuerpo en 2 columnas: QR a la izquierda, Texto y código a la derecha --}}
-                <div class="relative z-10 grid grid-cols-2 gap-4 items-center my-auto">
-                    <div class="flex flex-col items-center">
-                        <div class="bg-white p-3 rounded-2xl shadow-xl inline-block">
-                            <div id="squareQrContainer" class="w-[145px] h-[145px] flex items-center justify-center"></div>
+                {{-- Cuerpo --}}
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: center; margin: auto 0;">
+                    <div style="text-align: center;">
+                        <div style="background: #ffffff; padding: 12px; border-radius: 16px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); display: inline-block;">
+                            <div id="squareQrContainer" style="width: 140px; height: 140px; display: flex; align-items: center; justify-content: center;"></div>
                         </div>
-                        <span class="text-[10px] text-sky-200 mt-2 font-mono">scorebox.pro/r/{{ $selectedCode }}</span>
+                        <div style="font-size: 11px; color: #bae6fd; font-family: monospace; margin-top: 6px;">scorebox.pro/r/{{ $selectedCode }}</div>
                     </div>
 
-                    <div class="space-y-3">
-                        <span class="bg-amber-400 text-gray-950 text-[10px] font-black px-2.5 py-1 rounded-full uppercase tracking-wider inline-block">
+                    <div style="text-align: left;">
+                        <div style="display: inline-block; background: #fbbf24; color: #0f172a; font-size: 10px; font-weight: 900; padding: 3px 8px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px;">
                             🎁 Regalo de Cortesía
-                        </span>
-                        <h3 class="text-lg font-black leading-tight">Tu atril digital inteligente</h3>
-                        <p class="text-xs text-sky-100 leading-snug">
+                        </div>
+                        <h3 style="font-size: 1.25rem; font-weight: 900; line-height: 1.2; margin-bottom: 6px; color: #ffffff;">Tu atril digital inteligente</h3>
+                        <p style="font-size: 12px; color: #e0f2fe; line-height: 1.35; margin-bottom: 12px;">
                             Digitaliza y organiza tus partituras en tablet y móvil.
                         </p>
-                        <div class="bg-white/10 backdrop-blur-md border border-white/30 rounded-xl p-2 text-center">
-                            <div class="text-[9px] uppercase font-bold text-sky-200">Código cupón</div>
-                            <div class="text-xl font-mono font-black text-amber-300 tracking-wider">{{ $selectedCode }}</div>
+                        <div style="background: rgba(255,255,255,0.12); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,0.3); border-radius: 10px; padding: 8px 12px;">
+                            <div style="font-size: 9px; text-transform: uppercase; font-weight: 700; color: #bae6fd;">Código cupón</div>
+                            <div style="font-size: 1.3rem; font-family: monospace; font-weight: 900; color: #fde047; letter-spacing: 1px;">{{ $selectedCode }}</div>
                         </div>
                     </div>
                 </div>
 
                 {{-- Footer --}}
-                <div class="relative z-10 flex items-center justify-between border-t border-white/20 pt-3 text-[11px] text-sky-200">
-                    <span>iOS y Android</span>
-                    <span>@scorebox_partituras</span>
+                <div style="display: flex; align-items: center; justify-content: space-between; border-top: 1px solid rgba(255,255,255,0.2); padding-top: 10px; font-size: 11px; color: #bae6fd;">
+                    <span>Disponible en iOS y Android</span>
+                    <span style="font-weight: 600;">@scorebox_partituras</span>
                 </div>
             </div>
         </div>
 
     </div>
 
-    {{-- Script de Generación de Códigos QR (QRCode.js CDN con fallback autónomo) --}}
+    {{-- Librería QRCode.js --}}
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 
@@ -339,8 +354,8 @@
                         if (window.QRCode) {
                             new QRCode(posterEl, {
                                 text: qrUrl,
-                                width: 200,
-                                height: 200,
+                                width: 190,
+                                height: 190,
                                 colorDark: '#0f172a',
                                 colorLight: '#ffffff',
                                 correctLevel: QRCode.CorrectLevel.H
@@ -371,8 +386,8 @@
                         if (window.QRCode) {
                             new QRCode(squareEl, {
                                 text: qrUrl,
-                                width: 145,
-                                height: 145,
+                                width: 140,
+                                height: 140,
                                 colorDark: '#0c4a6e',
                                 colorLight: '#ffffff',
                                 correctLevel: QRCode.CorrectLevel.H
@@ -445,8 +460,215 @@
         }
     </script>
 
-    {{-- Estilos para Impresión Limpia (Full Bleed A4) --}}
+    {{-- Estilos encapsulados con CSS nativo puro (cero dependencia de clases purgadas de Tailwind) --}}
     <style>
+        .qr-page-container {
+            width: 100%;
+        }
+
+        .tab-btn {
+            border: none;
+            background: transparent;
+            padding: 6px 14px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #4b5563;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .tab-btn:hover {
+            color: #111827;
+        }
+
+        .tab-btn.active {
+            background: #ffffff;
+            color: #0288D1;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .preview-stage {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+            margin-top: 1rem;
+        }
+
+        /* Cartel A4 */
+        .poster-card {
+            width: 100%;
+            max-width: 680px;
+            background: #ffffff;
+            color: #0f172a;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.08), 0 4px 6px -2px rgba(0, 0, 0, 0.03);
+            border-radius: 20px;
+            padding: 40px;
+            position: relative;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            min-height: 940px;
+        }
+
+        .poster-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 2px solid #f1f5f9;
+            padding-bottom: 20px;
+            margin-bottom: 24px;
+        }
+
+        .poster-body-top {
+            text-align: center;
+            margin-bottom: 24px;
+        }
+
+        .poster-badge {
+            display: inline-block;
+            background: #e0f2fe;
+            color: #0369a1;
+            font-size: 11px;
+            font-weight: 800;
+            padding: 5px 14px;
+            border-radius: 999px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 12px;
+        }
+
+        .poster-title {
+            font-size: 2rem;
+            font-weight: 900;
+            color: #0f172a;
+            line-height: 1.2;
+            letter-spacing: -0.02em;
+            margin-bottom: 10px;
+        }
+
+        .poster-subtitle {
+            font-size: 1.05rem;
+            color: #475569;
+            max-width: 520px;
+            margin: 0 auto;
+            line-height: 1.5;
+        }
+
+        .poster-qr-section {
+            background: linear-gradient(180deg, #f0f9ff 0%, #ffffff 100%);
+            border: 2px solid #bae6fd;
+            border-radius: 20px;
+            padding: 28px;
+            text-align: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+            margin-bottom: 24px;
+        }
+
+        .qr-canvas-box {
+            background: #ffffff;
+            padding: 14px;
+            border-radius: 16px;
+            border: 2px solid #e2e8f0;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.06);
+            display: inline-block;
+        }
+
+        .coupon-ticket-box {
+            background: #ffffff;
+            border: 2px dashed #0288D1;
+            border-radius: 12px;
+            padding: 12px 24px;
+            max-width: 360px;
+            margin: 16px auto 0;
+            box-shadow: inset 0 1px 2px rgba(0,0,0,0.02);
+        }
+
+        .coupon-code-text {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 2rem;
+            font-weight: 900;
+            color: #0288D1;
+            letter-spacing: 2px;
+            display: block;
+        }
+
+        .poster-steps-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 16px;
+            text-align: center;
+            border-top: 1px solid #f1f5f9;
+            padding-top: 20px;
+            margin-bottom: 24px;
+        }
+
+        .poster-step-item {
+            padding: 8px;
+        }
+
+        .poster-step-num {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: #e0f2fe;
+            color: #0288D1;
+            font-weight: 800;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 6px;
+        }
+
+        .poster-footer {
+            border-top: 2px solid #f1f5f9;
+            padding-top: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 12px;
+            color: #64748b;
+        }
+
+        /* Story 9:16 Card */
+        .story-card {
+            width: 360px;
+            height: 640px;
+            background: linear-gradient(180deg, #0f172a 0%, #0288D1 50%, #0c4a6e 100%);
+            color: #ffffff;
+            border-radius: 28px;
+            padding: 24px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            position: relative;
+            box-sizing: border-box;
+            overflow: hidden;
+        }
+
+        /* Square 1:1 Card */
+        .square-card {
+            width: 480px;
+            height: 480px;
+            background: linear-gradient(135deg, #0f172a 0%, #0369a1 60%, #0288D1 100%);
+            color: #ffffff;
+            border-radius: 28px;
+            padding: 28px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            position: relative;
+            box-sizing: border-box;
+            overflow: hidden;
+        }
+
+        /* Impresión limpia A4 */
         @media print {
             body * {
                 visibility: hidden !important;
@@ -469,12 +691,12 @@
                 color: black !important;
                 z-index: 999999 !important;
             }
-            .fi-sidebar, .fi-topbar, .fi-header, .print\\:hidden {
+            .fi-sidebar, .fi-topbar, .fi-header, .no-print {
                 display: none !important;
             }
             @page {
                 size: A4 portrait;
-                margin: 8mm;
+                margin: 6mm;
             }
         }
     </style>
