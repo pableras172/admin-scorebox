@@ -60,6 +60,7 @@ class PartnerPanelProvider extends PanelProvider
             ])
             ->discoverWidgets(in: app_path('Filament/Partner/Widgets'), for: 'App\Filament\Partner\Widgets')
             ->widgets([
+                \App\Filament\Partner\Widgets\PartnerPendingTasksWidget::class,
                 \App\Filament\Partner\Widgets\PartnerStatsOverviewWidget::class,
                 \App\Filament\Partner\Widgets\PartnerPromoCodesWidget::class,
                 \App\Filament\Partner\Widgets\PartnerRecentRedemptionsWidget::class,
