@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Api\AppAnnouncementApiController;
 use App\Http\Controllers\Api\MarketingCampaignApiController;
+use App\Http\Controllers\Api\PartnerOnboardingApiController;
 use App\Http\Controllers\Api\ScoreDocumentApiController;
 use App\Http\Controllers\Api\SuggestionApiController;
 use App\Http\Middleware\ValidateScoreBoxApiKey;
@@ -13,6 +14,10 @@ Route::prefix('v1')->group(function (): void {
     Route::post('/suggestions', [SuggestionApiController::class, 'store'])
         ->middleware('throttle:30,1')
         ->name('api.suggestions.store');
+
+    Route::post('/partners/onboarding', [PartnerOnboardingApiController::class, 'store'])
+        ->middleware('throttle:15,1')
+        ->name('api.partners.onboarding');
 
     Route::middleware([ValidateScoreBoxApiKey::class, 'throttle:60,1'])->group(function (): void {
         // 1. Marketing Campaigns API
